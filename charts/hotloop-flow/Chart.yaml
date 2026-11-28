@@ -26,7 +26,7 @@ keywords:
 
 maintainers:
   - name: HotLoop LLC
-    email: helpdesk@fireballz.ai
+    email: info@hotloop.ai
 
 annotations:
   catalog.cattle.io/display-name: "HotLoop Flow"

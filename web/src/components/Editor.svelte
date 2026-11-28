@@ -842,8 +842,8 @@
       }
       history = [];
       historyMessage = ex instanceof ApiError && ex.status === 403
-        ? 'This account cannot read the deployment log.'
-        : 'Could not load the deployment log.';
+        ? 'This account cannot read Deploy history.'
+        : 'Could not load Deploy history.';
     }
   }
 
