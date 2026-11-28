@@ -16,8 +16,8 @@ import (
 	"github.com/HotLoop-io/hotloop-flow/internal/node"
 )
 
-// The dashboard node types a Node-RED flow uses: ui_base, ui_tab, ui_group,
-// ui_link, ui_spacer and the widgets ui_text, ui_numeric, ui_button, ui_switch,
+// The Node-RED dashboard node types a flow uses, which Flow draws as HotLoop
+// Glass: ui_base, ui_tab, ui_group, ui_link, ui_spacer and the widgets ui_text, ui_numeric, ui_button, ui_switch,
 // ui_text_input, ui_led, ui_gauge, ui_chart and ui_template, with
 // node-red-dashboard's property names. The page they make is served at /ui
 // (HOTLOOP_FLOW_UI_PATH moves it) by internal/dashboard. Nothing is ported from
@@ -25,7 +25,7 @@ import (
 
 const colorDashboard = "#7BB3A0"
 
-// UIPathEnv names the variable that moves the dashboard off /ui.
+// UIPathEnv names the variable that moves HotLoop Glass off /ui.
 const UIPathEnv = "HOTLOOP_FLOW_UI_PATH"
 
 var ui struct {
@@ -65,7 +65,7 @@ func uiAcquire() (*dashboard.Hub, error) {
 				for _, f := range unbind {
 					f()
 				}
-				return nil, fmt.Errorf("the dashboard cannot be served at %s: %w. Move it with %s", full, err, UIPathEnv)
+				return nil, fmt.Errorf("HotLoop Glass cannot be served at %s: %w. Move it with %s", full, err, UIPathEnv)
 			}
 			unbind = append(unbind, u)
 		}
@@ -157,7 +157,7 @@ var uiWidgets = []uiSpec{
 		props: []node.Prop{uiStr("label", "Label"), uiStr("format", "Value format"),
 			uiSelect("layout", "Layout", "row-spread", "row-spread", "row-left", "row-right", "col-center", "col-left", "col-right"),
 			uiBool("style", "Style the value"), uiStr("font", "Font"), uiNum("fontSize", "Font size", 16), uiStr("color", "Color")},
-		help:  "Shows text on the dashboard. The value format is a template: {{msg.payload}} is the message's payload.",
+		help:  "Shows text on HotLoop Glass. The value format is a template: {{msg.payload}} is the message's payload.",
 		notes: "Shows msg.payload through the value format, with {{msg.x}} and {{value}} and the number filter ({{msg.payload | number:1}}). The label may contain <br>, and no other markup. Angular's other filters are not supported."},
 	{typ: "ui_numeric", label: "numeric", inputs: 1, outputs: 1, icon: "number", hasGroup: true,
 		props: []node.Prop{uiStr("label", "Label"), uiStr("tooltip", "Tooltip"), uiBool("wrap", "Wrap at the limits"), uiBool("passthru", "Pass the message on"),
@@ -206,7 +206,7 @@ var uiWidgets = []uiSpec{
 		props: []node.Prop{{Name: "format", Kind: node.PropText, Label: "Template", Language: "html"},
 			uiSelect("templateScope", "Scope", "local", "local", "global"), uiBool("fwdInMessages", "Pass messages on"),
 			uiBool("storeOutMessages", "Store what it sends"), uiBool("resendOnRefresh", "Resend on refresh")},
-		help: "HTML for the dashboard, with {{msg.payload}}, ng-click, ng-class, ng-init, ng-show, ng-hide, ng-if, ng-bind, " +
+		help: "HTML for HotLoop Glass, with {{msg.payload}}, ng-click, ng-class, ng-init, ng-show, ng-hide, ng-if, ng-bind, " +
 			"scope.$watch and scope.send(msg).",
 		notes: "HTML with a small AngularJS-style layer: {{ }}, ng-click, ng-class, ng-init, ng-show, ng-hide, ng-if, ng-bind, scope.msg, scope.$watch, scope.send and scope.$eval. Directives beyond those (ng-repeat, ng-model, ng-switch, controllers, Angular Material components) are not provided. The template runs in the operator's browser with the page's own permissions, so it is as trusted as the flow's author. Global scope is treated as local."},
 	{typ: "ui_spacer", label: "spacer", config: true, icon: "spacer", hasGroup: true,
@@ -224,18 +224,18 @@ func registerUIConfig() {
 		}, func(def *node.Definition) (node.Node, error) { return newUIConfig(typ, def) })
 	}
 	cfg("ui_base", "dashboard", []node.Prop{uiStr("name", "Name")},
-		"The dashboard's theme: its name (dark or light) and base color are used. Custom fonts, sizes, widget colors and the site title are accepted and not applied.",
-		"The dashboard's theme.")
+		"The HotLoop Glass theme: its name (dark or light) and base color are used. Custom fonts, sizes, widget colors and the site title are accepted and not applied.",
+		"The HotLoop Glass theme.")
 	cfg("ui_tab", "tab", []node.Prop{uiStr("name", "Name"), uiStr("icon", "Icon"), uiNum("order", "Order", 0), uiBool("disabled", "Disabled"), uiBool("hidden", "Hidden")},
-		"A page of the dashboard, in the menu by its order. The icon is accepted and not drawn. A disabled or hidden tab is left out.",
-		"A tab of the dashboard.")
+		"A page of HotLoop Glass, in the menu by its order. The icon is accepted and not drawn. A disabled or hidden tab is left out.",
+		"A tab of HotLoop Glass.")
 	cfg("ui_group", "group", []node.Prop{uiStr("name", "Name"), {Name: "tab", Kind: node.PropConfigRef, Label: "Tab", ConfigType: "ui_tab", Required: true},
 		uiNum("order", "Order", 0), uiBool("disp", "Show the name"), uiNum("width", "Width", 6), uiBool("collapse", "Collapsible")},
 		"A card on a tab, width columns wide, in the tab's order. Its widgets are laid out in a grid of that many columns.",
 		"A group of widgets on a tab.")
 	cfg("ui_link", "link", []node.Prop{uiStr("name", "Name"), uiStr("link", "Link"), uiStr("icon", "Icon"), uiSelect("target", "Open in", "thistab", "thistab", "newtab"), uiNum("order", "Order", 0)},
 		"A menu entry that opens another address, http or https only. The icon is accepted and not drawn.",
-		"A link in the dashboard's menu.")
+		"A link in the Glass menu.")
 	// Dashboard 2 is a different dashboard, and its nodes are accepted so a flow that carries them loads.
 	for _, t := range []string{"ui-base", "ui-theme", "ui-page", "ui-group"} {
 		typ := t
@@ -400,7 +400,7 @@ func newUIWidget(s uiSpec, def *node.Definition) (node.Node, error) {
 	p := def.Node
 	group, _ := p.Raw["group"].(string)
 	if group == "" {
-		return nil, fmt.Errorf("no group: pick the dashboard group this %s sits in", s.label)
+		return nil, fmt.Errorf("no group: pick the Glass group this %s sits in", s.label)
 	}
 	w := &uiWidget{spec: s, id: p.ID, raw: p.Raw, svc: def.Services, passthru: p.PropBool("passthru", false)}
 	w.topic = ReadTypedValue(p.Raw, "topic", "topicType", node.TypeMsg)

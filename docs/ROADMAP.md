@@ -356,7 +356,7 @@ but plenty of people drop one that doesn't.
       The queue counted a message as waiting before it was on disk, so a copy
       taken the moment the count hit 100 could be one short. It counts after the
       commit now
-- [x] The editor, the node text and the dashboard page in 13 languages besides
+- [x] The editor, the node text and the Glass page in 13 languages besides
       English, with one shared glossary
 - [x] Kafka out, and ntfy, gotify and discord out, with the notification settings
       core already has

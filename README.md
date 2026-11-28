@@ -481,8 +481,8 @@ stays open. A node type this runtime doesn't have comes in grey and dashed, and
 the import tells you which ones, because a silently dropped node is worse than a
 loud one.
 
-A screen is part of that file. The dashboard a flow draws (`ui_tab`, `ui_group`
-and the widgets) is nodes in the flow, so a customer's screens travel with their
+A screen is part of that file. The HotLoop Glass screens a flow draws (`ui_tab`,
+`ui_group` and the widgets) are nodes in the flow, so a customer's screens travel with their
 flows through Export and Import, and none of them lives in HotLoop Flow itself.
 
 **Subflows are edited on a canvas of their own.** Press *+ subflow*, and it opens
@@ -1289,7 +1289,7 @@ constructor-chain escape to prove it reaches nothing.
 | Sequence | split, join, sort, batch |
 | Parser | csv, html, json, xml, yaml |
 | Storage | file, file in, watch, influxdb out, postgres, postgresql |
-| Dashboard | ui_text, ui_numeric, ui_button, ui_switch, ui_text_input, ui_led, ui_gauge, ui_chart, ui_template, and the ui_base, ui_tab, ui_group, ui_link and ui_spacer that lay the page out |
+| Glass (Node-RED's dashboard nodes) | ui_text, ui_numeric, ui_button, ui_switch, ui_text_input, ui_led, ui_gauge, ui_chart, ui_template, and the ui_base, ui_tab, ui_group, ui_link and ui_spacer that lay the page out |
 | Discover | scan, netinfo, for inventorying an OT segment |
 | Config | hotloop-flow-ntfy, hotloop-flow-gotify, hotloop-flow-discord-bot, hotloop-flow-kafka, mqtt-broker, websocket-listener, websocket-client, influxdb, postgres, modbus, s7, ethernetip, opcua, sparkplug, hotloop, mcp-server, modbus-client, postgreSQLConfig |
 | FlowLab | constant, math, compare, logic, wait, bundle, field, build array, while loop, for loop, body in, body out, serial port, serial read, serial write, parse reading, stable value, log to text file, log to TDMS file, statistics, integral, derivative, filter, read DAQ task, mqtt out, postgres out, control, indicator, chart |
@@ -2568,7 +2568,7 @@ stated plainly so you can decide against it. Signed WASM plugins are Flow's
 answer for what you write yourself: see [docs/plugins.md](docs/plugins.md).
 
 The community nodes a plant leans on are another matter. Flow runs the Node-RED
-Modbus, dashboard, PostgreSQL and e-mail types natively, in Go, under
+Modbus, dashboard (drawn as HotLoop Glass), PostgreSQL and e-mail types natively, in Go, under
 their own type names, so a flow that uses them loads and runs unchanged, and so
 do the `Buffer` and `setInterval` that the function nodes around them call. What
 runs, what differs and what was proven is [docs/node-red-types.md](docs/node-red-types.md).

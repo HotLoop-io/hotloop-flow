@@ -6,15 +6,15 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------------
-  // Language. The dashboard's own few words (the widgets' labels are the
+  // Language. Glass's own few words (the widgets' labels are the
   // flow's, and stay as written) come from i18n/<code>.json. The choice is
   // the editor's: they share one origin, so one picker serves both.
   // ------------------------------------------------------------------
   var LANGS = [["en", "English"], ["es", "Español"], ["fr", "Français"], ["it", "Italiano"], ["de", "Deutsch"],
     ["nb", "Norsk bokmål"], ["bg", "Български"], ["el", "Ελληνικά"], ["ko", "한국어"], ["ja", "日本語"],
     ["vi", "Tiếng Việt"], ["hi", "हिन्दी"], ["zh-Hans", "简体中文"], ["ar", "العربية"]];
-  var EN = { title: "Dashboard", menu: "Menu", connection: "Connection to the server", tabs: "Tabs",
-    empty_1: "Nothing is on this dashboard yet.", empty_2: "Add ui_tab, ui_group and widget nodes to a flow and deploy it.",
+  var EN = { title: "Glass", menu: "Menu", connection: "Connection to the server", tabs: "Tabs",
+    empty_1: "Nothing is in HotLoop Glass yet.", empty_2: "Add ui_tab, ui_group and widget nodes to a flow and deploy it.",
     decrease: "Decrease", increase: "Increase", value: "value", "switch": "switch", text: "text", no_value: "no value",
     no_data: "No data", language: "Language" };
   var T = EN, lang = "en";
@@ -662,7 +662,7 @@
   function loadLayout() {
     var mine = ++layoutSeq;
     return fetch(base + "api/layout", { cache: "no-store" }).then(function (r) {
-      // With no dashboard node running the server has nothing mounted; that is an empty dashboard, not a broken one.
+      // With no dashboard node running the server has nothing mounted; that is an empty Glass, not a broken one.
       return r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : { tabs: [], links: [], theme: {} };
     }).then(function (l) {
       if (mine !== layoutSeq) return;

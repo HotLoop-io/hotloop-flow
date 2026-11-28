@@ -1,9 +1,9 @@
 {
-  "title": "Tableau de bord",
+  "title": "Glass",
   "menu": "Menu",
   "connection": "Connexion au serveur",
   "tabs": "Onglets",
-  "empty_1": "Il n'y a encore rien sur ce tableau de bord.",
+  "empty_1": "Il n'y a encore rien dans HotLoop Glass.",
   "empty_2": "Ajoutez des nœuds ui_tab, ui_group et widget à un flux, puis déployez-le.",
   "decrease": "Diminuer",
   "increase": "Augmenter",

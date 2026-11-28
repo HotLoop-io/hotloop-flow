@@ -1,9 +1,9 @@
 {
-  "title": "仪表板",
+  "title": "Glass",
   "menu": "菜单",
   "connection": "与服务器的连接",
   "tabs": "标签页",
-  "empty_1": "此仪表板上还没有任何内容。",
+  "empty_1": "HotLoop Glass 中还没有任何内容。",
   "empty_2": "向流程添加 ui_tab、ui_group 和控件节点，然后部署。",
   "decrease": "减少",
   "increase": "增加",

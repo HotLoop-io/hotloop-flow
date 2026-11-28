@@ -1,9 +1,9 @@
 {
-  "title": "ダッシュボード",
+  "title": "Glass",
   "menu": "メニュー",
   "connection": "サーバーへの接続",
   "tabs": "タブ",
-  "empty_1": "このダッシュボードにはまだ何もありません。",
+  "empty_1": "HotLoop Glass にはまだ何もありません。",
   "empty_2": "フローに ui_tab、ui_group、ウィジェットのノードを追加してデプロイしてください。",
   "decrease": "減らす",
   "increase": "増やす",

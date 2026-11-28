@@ -1,7 +1,7 @@
 # Node-RED node types that run natively
 
-A plant's flows lean on a handful of community nodes: Modbus, the dashboard,
-PostgreSQL, e-mail. Flow runs those types itself, in Go, under
+A plant's flows lean on a handful of community nodes: Modbus, the dashboard
+nodes (HotLoop Glass), PostgreSQL, e-mail. Flow runs those types itself, in Go, under
 Node-RED's own type names and property names, so a flow file that uses them
 loads, runs and saves unchanged. Nothing is installed, and nothing needs Node.js.
 
@@ -13,7 +13,7 @@ This page says what runs, how, and where it differs. The line-by-line table is
 | Family | Types | Where |
 |---|---|---|
 | Modbus | `modbus-client`, `modbus-read`, `modbus-getter`, `modbus-flex-getter`, `modbus-write`, `modbus-flex-write`, `modbus-server`, `modbustcp-server` | [Modbus](#modbus) |
-| Dashboard | `ui_base`, `ui_tab`, `ui_group`, `ui_link`, `ui_spacer`, `ui_text`, `ui_numeric`, `ui_button`, `ui_switch`, `ui_text_input`, `ui_led`, `ui_gauge`, `ui_chart`, `ui_template`, and the Dashboard 2 configuration nodes, accepted | [The dashboard](#the-dashboard) |
+| Glass | `ui_base`, `ui_tab`, `ui_group`, `ui_link`, `ui_spacer`, `ui_text`, `ui_numeric`, `ui_button`, `ui_switch`, `ui_text_input`, `ui_led`, `ui_gauge`, `ui_chart`, `ui_template`, and the Dashboard 2 configuration nodes, accepted | [Glass](#glass) |
 | PostgreSQL | `postgreSQLConfig`, `postgresql` | [PostgreSQL](#postgresql) |
 | E-mail | `e-mail` (sending) | [E-mail](#e-mail) |
 | Function | `setInterval`, `setTimeout`, their clear functions, and `Buffer` | [The function node](#the-function-node) |
@@ -53,9 +53,9 @@ Proven against a real Modbus TCP server (pymodbus, the simulator CI runs) and an
 in-process one: reads and writes of coils and registers, the unit id, polling,
 the start delay, error paths, and the float a plant builds from two registers.
 
-## The dashboard
+## Glass
 
-The `ui_` nodes draw a page, served from the binary at `/ui` (set
+The `ui_` nodes, Node-RED's dashboard nodes, draw HotLoop Glass, a page served from the binary at `/ui` (set
 `HOTLOOP_FLOW_UI_PATH` to move it). No sign-in, like an HTTP In node: put it
 where you would put one.
 
@@ -75,7 +75,7 @@ where you would put one.
   permissions, so it is as trusted as whoever wrote the flow.
 
 The page is plain HTML, CSS and JavaScript in the binary. Nothing is fetched
-from outside the plant. It works at a phone width and follows the dashboard's
+from outside the plant. It works at a phone width and follows the flow's
 dark or light theme.
 
 What is not provided: Dashboard 2 widgets (its configuration nodes load and

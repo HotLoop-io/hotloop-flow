@@ -1,5 +1,5 @@
-// Package dashboard serves the dashboard that a Node-RED flow's ui_ nodes
-// describe: tabs, groups and widgets, live in a browser.
+// Package dashboard serves HotLoop Glass, the screens that a Node-RED flow's
+// dashboard (ui_) nodes describe: tabs, groups and widgets, live in a browser.
 //
 // A flow built for node-red-dashboard has ui_tab and ui_group nodes that lay a
 // page out, and ui_text, ui_numeric, ui_button, ui_switch, ui_led, ui_gauge,
