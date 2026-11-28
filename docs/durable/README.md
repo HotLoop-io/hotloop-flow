@@ -133,7 +133,7 @@ for. A message that crosses a durable wire is stamped `msg._queuedAt` with the
 time it entered the wire, and `influxdb out` with no timestamp configured writes
 the point at that time. A repeat is the same series at the same time, which
 InfluxDB treats as an overwrite, so the row count doesn't move. It also fixes the
-other thing that goes wrong with store-and-forward: without it, every reading
+other thing that goes wrong with store and forward: without it, every reading
 held through an outage is stamped when InfluxDB comes back, and an hour of
 history lands in one minute. A sink that stamps on arrival, a `now()` in a
 Postgres insert for one, would store a repeat twice, and it would put the

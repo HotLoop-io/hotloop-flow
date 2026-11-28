@@ -1528,7 +1528,7 @@ When HotLoop is on the network, the equipment is its to guard. Every equipment
 write node (`modbus write`, `opcua write`, `s7 write` and `ethernetip write`)
 has **Write through HotLoop**, empty by default, and **HotLoop tag**, the tag in
 HotLoop this write is for, written `device/tag`. With a HotLoop picked, the
-value goes to `POST /api/write` and not to the PLC. HotLoop's write gate decides,
+value goes to `POST /api/write` and not to the PLC. HotLoop's Safe writes decide,
 in its order: that writes are switched on, that the tag is armed, that the value
 is in the tag's range. HotLoop's own address, data type and scale for that tag
 apply, so the address and data type on the Flow node are not used. The node's
@@ -2768,7 +2768,7 @@ lineup.
 Flow talks to them, and it will never be built into them. It runs next to them
 and calls HotLoop's API from the outside: the HotLoop nodes read entity states
 and changes, run scripts and apply recipes, and the equipment write nodes can
-send their writes through HotLoop's write gate. All of that is under
+send their writes through HotLoop's Safe writes. All of that is under
 [The plant floor](#the-plant-floor). A Flow with no HotLoop picked shares nothing
 with them but a broker, if you give them one.
 
