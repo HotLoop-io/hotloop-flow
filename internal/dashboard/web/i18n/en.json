@@ -1,9 +1,9 @@
 {
-  "title": "Dashboard",
+  "title": "Glass",
   "menu": "Menu",
   "connection": "Connection to the server",
   "tabs": "Tabs",
-  "empty_1": "Nothing is on this dashboard yet.",
+  "empty_1": "Nothing is in HotLoop Glass yet.",
   "empty_2": "Add ui_tab, ui_group and widget nodes to a flow and deploy it.",
   "decrease": "Decrease",
   "increase": "Increase",

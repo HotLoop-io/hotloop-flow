@@ -1,9 +1,9 @@
 {
-  "title": "Bảng điều khiển",
+  "title": "Glass",
   "menu": "Menu",
   "connection": "Kết nối với máy chủ",
   "tabs": "Thẻ",
-  "empty_1": "Chưa có gì trên bảng điều khiển này.",
+  "empty_1": "Chưa có gì trong HotLoop Glass.",
   "empty_2": "Thêm các nút ui_tab, ui_group và widget vào một luồng rồi triển khai.",
   "decrease": "Giảm",
   "increase": "Tăng",

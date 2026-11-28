@@ -1,9 +1,9 @@
 {
-  "title": "Dashbord",
+  "title": "Glass",
   "menu": "Meny",
   "connection": "Tilkobling til serveren",
   "tabs": "Faner",
-  "empty_1": "Det er ingenting på dette dashbordet ennå.",
+  "empty_1": "Det er ingenting i HotLoop Glass ennå.",
   "empty_2": "Legg til ui_tab-, ui_group- og widget-noder i en flyt og distribuer den.",
   "decrease": "Reduser",
   "increase": "Øk",

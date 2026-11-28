@@ -1,9 +1,9 @@
 {
-  "title": "Dashboard",
+  "title": "Glass",
   "menu": "Menu",
   "connection": "Connessione al server",
   "tabs": "Schede",
-  "empty_1": "Non c'è ancora nulla in questa dashboard.",
+  "empty_1": "Non c'è ancora nulla in HotLoop Glass.",
   "empty_2": "Aggiungi nodi ui_tab, ui_group e widget a un flusso e distribuiscilo.",
   "decrease": "Diminuisci",
   "increase": "Aumenta",
