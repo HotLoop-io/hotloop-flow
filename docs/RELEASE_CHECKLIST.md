@@ -452,10 +452,24 @@ Two more PRs, in two other repositories, merged on green the same way, because
 they're public too. They go up after section 8 passes, never before: a page
 that says a version is out while its image still 401s is a lie with a link in it.
 
-- `HotLoop-io/HotLoop-io.github.io`: `src/content/releases/flow/X.Y.Z.md` (front
-  matter `product`, `version`, `date`, `published`, `summary`, `highlights`,
-  `breaking`, then the body), and the version shown on `src/pages/flow.astro`
-  (`softwareVersion` and the "is out" notice).
+- **Update hotloop.io.** `HotLoop-io/HotLoop-io.github.io` is public and nothing in this repo tells
+  it a release is out, so this step does. Once the release is verified, give HotLoop Flow on
+  hotloop.io the new version and every new or changed feature. Edit these files in a branch off
+  fresh `main` of the site repo, and no others: `src/content/releases/flow/X.Y.Z.md` (written from
+  the release notes, `published: true`); `src/views/Flow.astro`, where `FLOW_VERSION` becomes X.Y.Z
+  (the audit does not pin it, so nothing else will catch it); the same file's feature sections (the
+  `fw.*` strings) for any feature the release adds or changes. Fourteen languages, none left for
+  later: the new strings go in `src/i18n/en.json` and the other 13 catalogs
+  (`src/i18n/<code>.json`), and the release note goes in
+  `src/content/releases-i18n/<language folder>/flow/X.Y.Z.md` for every language. `npm run build`
+  runs the i18n check, the SEO audit and the sales-lens check, and all three pass. Land it with a PR
+  and merge on green. The site then releases by its own checklist (its README, "Serving and
+  releasing"): the lead pushes a new site version tag, the run builds the image, and the deploy is
+  the `sites.tf` bump in `Embernet-ai/embernet-iac` (the hotloop entry), applied by CI on merge.
+  Proof: once the iac PR has applied, `curl -s https://hotloop.io/flow/ | grep -c X.Y.Z` is above 0,
+  `curl -s https://hotloop.io/releases/flow/ | grep -c 'id="flow-X.Y.Z"'` prints `1`, and
+  `/<language folder>/flow/` says X.Y.Z in each of the 13 other languages; each new feature's name
+  is on the page.
 - `HotLoop-io/docs`: **sync docs.hotloop.io.** Its `scripts/sync-docs.mjs` reads
   this repo's `origin/main` and the release you just made from a local clone,
   rewrites every Flow page from the README and `docs/`, marks whatever is newer
