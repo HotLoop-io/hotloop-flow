@@ -36,7 +36,7 @@ What that means on a bad night:
   default. The `exec` node ships switched off, the file nodes are fenced into the
   data directory, and credentials are AES-256-GCM under an Argon2id key.
 
-It runs your existing flows unchanged, too. That's [further down](#bring-your-flows),
+It runs your existing flows unchanged, too. That's [further down](#flow-import),
 because it's a feature, not the point.
 
 Current release is `2.18.3`. The image is `ghcr.io/hotloop-io/hotloop-flow:2.18.3`
@@ -985,7 +985,7 @@ datagrams, no files written, nothing executed. A node that reaches outside and
 has no stand-in is refused by name before anything runs, and the palette test
 fails if anybody adds one.
 
-## Tracing and replay
+## Message trace
 
 A value goes wrong at 2 AM and the debug sidebar tells you the value. It does
 not tell you which of the nine nodes it went through changed it, how long the
@@ -2480,7 +2480,7 @@ not the obvious one, it is not an accident, and a test fails if anybody swaps it
 
 ---
 
-## Bring your flows
+## Flow import
 
 Flow reads Node-RED's v1 `flows.json` format, the flat JSON array that every
 Node-RED export and flow library entry is written in. Point it at your file and
@@ -2778,6 +2778,8 @@ Flow is under the same license as those four: the HotLoop Source License Agreeme
 EmberNet, hosting Flow as a service for other people, reselling it and embedding
 it in a product you sell are not granted, and other use needs a commercial license. Ask for one at info@hotloop.ai. Unlike the others, Flow's source is public, so you can
 read every line you run.
+
+Fireball provides support, SLAs and warranties as HotLoop's commercial partner. EmberNet, HotLoop's Gold Licensee, packages and deploys HotLoop from the App Store. Write to info@hotloop.ai.
 
 ## License
 
