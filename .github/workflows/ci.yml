@@ -240,17 +240,20 @@ jobs:
         # started with the tags the tests use. Both run as separate programs
         # and nothing from either is linked into Flow. The tags are lower case
         # because ab_server matches them with their case and the client sends
-        # them lower case.
+        # them lower case. The simulator listens on 44818 inside its container and
+        # is published on host port 14818: 44818 sits in the runner's ephemeral
+        # range (32768 to 60999), so any outbound connection an earlier step made
+        # could already hold it, and one run died with "bind: address already in use".
         run: |
           sudo podman build -q -t localhost/flow-s7sim --build-arg PYTHON_IMAGE=ghcr.io/hotloop-io/mirror/library/python:3.13-slim testdata/plant/s7
           sudo podman build -q -t localhost/flow-enipsim --build-arg DEBIAN_IMAGE=ghcr.io/hotloop-io/mirror/library/debian:13-slim testdata/plant/ethernetip
           sudo podman run -d --name s7sim -p 1102:102 localhost/flow-s7sim
-          sudo podman run -d --name enipsim -p 44818:44818 localhost/flow-enipsim \
+          sudo podman run -d --name enipsim -p 14818:44818 localhost/flow-enipsim \
             --plc=ControlLogix --path=1,0 \
             --tag=testsint:SINT[1] --tag=testint:INT[1] --tag=testdint:DINT[1] --tag=testlint:LINT[1] \
             --tag=testreal:REAL[1] --tag=testlreal:LREAL[1] --tag=testbool:BOOL[1] --tag=teststring:STRING[1] \
             --tag=testdintarr:DINT[10] --tag=testrealarr:REAL[5]
-          for p in 1102 44818; do
+          for p in 1102 14818; do
             for i in $(seq 1 60); do nc -z localhost $p && break; sleep 1; done
             nc -z localhost $p || { sudo podman logs s7sim; sudo podman logs enipsim; echo "::error::nothing on $p"; exit 1; }
           done
@@ -321,7 +324,7 @@ jobs:
           # the OPC UA client was refused on [::1].
           HOTLOOP_FLOW_TEST_OPCUA: 127.0.0.1:4840
           HOTLOOP_FLOW_TEST_S7: localhost:1102
-          HOTLOOP_FLOW_TEST_ENIP: localhost:44818
+          HOTLOOP_FLOW_TEST_ENIP: localhost:14818
         run: go test -race -count=1 -coverprofile=coverage.out ./...
 
       - name: The broker tests actually ran
@@ -542,7 +545,7 @@ jobs:
         # pass.
         env:
           HOTLOOP_FLOW_TEST_S7: localhost:1102
-          HOTLOOP_FLOW_TEST_ENIP: localhost:44818
+          HOTLOOP_FLOW_TEST_ENIP: localhost:14818
         run: |
           OUT=$(go test ./internal/nodes/ -count=1 -v -run 'S7|EtherNetIP' 2>&1) || { echo "$OUT"; echo "::error::go test failed, its output is above"; exit 1; }
           echo "$OUT" | grep -E '^(---|ok|FAIL)'
