@@ -568,6 +568,13 @@ func (h *Hub) Handler(base string) http.Handler {
 			h.serveEvents(w, r)
 		case rel == "api/emit":
 			h.serveEmit(w, r)
+		case strings.HasPrefix(rel, "i18n/") && strings.HasSuffix(rel, ".json") && !strings.Contains(rel[len("i18n/"):], "/"):
+			// The page's own words, one catalog per language. The page asks for the
+			// one it speaks; without this route every language fell back to English.
+			w.Header().Set("Cache-Control", "no-cache")
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/" + rel
+			files.ServeHTTP(w, r2)
 		case rel == "app.js" || rel == "app.css":
 			w.Header().Set("Cache-Control", "no-cache")
 			r2 := r.Clone(r.Context())
