@@ -29,16 +29,16 @@ func init() {
 			InputPorts: []string{"value", "tag?", "err?"}, OutputPorts: []string{"written", "reason", "err"},
 			Props: []node.Prop{
 				{Name: "hotloop", Label: "HotLoop", Kind: node.PropConfigRef, ConfigType: "hotloop-flow-hotloop", Required: true,
-					Help: "The HotLoop whose write gate decides."},
+					Help: "The HotLoop whose Safe writes decides."},
 				{Name: "tag", Label: "HotLoop tag", Kind: node.PropString, Placeholder: "plc-1/Setpoint",
 					Help: "The tag this writes, written device/tag. Used when no tag is wired in."},
 			},
-			Help: "Writes its value to a tag in HotLoop through HotLoop's write gate, which decides in its own order that writes are switched on, that the tag is armed and that the value is in range. This is how a diagram commands equipment: Flow never writes to a machine itself. HotLoop records every attempt, refused or not, with the reason flow:<diagram>/<node>. A refusal is an error on the error wire with the gate's own reason, and so is a HotLoop that cannot be reached; the write does not happen. Written is the value that went in, and Reason is what HotLoop was told.",
+			Help: "Writes its value to a tag in HotLoop through HotLoop's Safe writes, which decides in its own order that writes are switched on, that the tag is armed and that the value is in range. This is how a diagram commands equipment: Flow never writes to a machine itself. HotLoop records every attempt, refused or not, with the reason flow:<diagram>/<node>. A refusal is an error on the error wire with Safe writes' own reason, and so is a HotLoop that cannot be reached; the write does not happen. Written is the value that went in, and Reason is what HotLoop was told.",
 		},
 		New: func(raw map[string]any) (Op, error) {
 			cfgID := strProp(raw, "hotloop", "")
 			if cfgID == "" {
-				return nil, fmt.Errorf("no HotLoop selected: a write to equipment has to go through a HotLoop's write gate")
+				return nil, fmt.Errorf("no HotLoop selected: a write to equipment has to go through a HotLoop's Safe writes")
 			}
 			tag := strProp(raw, "tag", "")
 			return opFunc(func(ctx context.Context, rc *Ctx, in map[string]any) (map[string]any, error) {

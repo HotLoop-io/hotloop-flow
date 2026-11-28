@@ -521,7 +521,7 @@ func registerHotloopScript() {
 				Help: "Added after flow:<node id> in what HotLoop records beside the run."},
 		},
 		Help: "Runs a HotLoop script when a message arrives. HotLoop starts it as the account on the HotLoop " +
-			"connection, and every write the script makes goes through HotLoop's write gate, which can refuse it. " +
+			"connection, and every write the script makes goes through HotLoop's Safe writes, which can refuse it. " +
 			"HotLoop records the run with the reason flow:<node id>.\n\n" +
 			"The message is sent on with msg.payload set to the run: its status, its fields and, when the node waited, " +
 			"the trace of every step. A script HotLoop won't start (busy, a field out of range, a script that doesn't " +
@@ -714,7 +714,7 @@ func registerHotloopRecipe() {
 				Help: "Added after flow:<node id> in what HotLoop records beside the application."},
 		},
 		Help: "Applies a HotLoop recipe when a message arrives. HotLoop checks the whole recipe first and refuses it " +
-			"whole, writes every target in order through its write gate, and reads each value back from the device. " +
+			"whole, writes every target in order through its Safe writes, and reads each value back from the device. " +
 			"The application is recorded under the account on the HotLoop connection with the reason flow:<node id>.\n\n" +
 			"The message is sent on only when every target was written, with msg.payload set to the application, " +
 			"including whether each value was verified. A recipe HotLoop refuses, or one that stopped halfway, raises " +

@@ -20,15 +20,15 @@ import (
 // and a node with none selected is exactly the node it was before.
 
 // hotloopGateHelp is the paragraph every equipment write node adds to its help.
-const hotloopGateHelp = "\n\nWith a HotLoop selected under Write through HotLoop, the value goes to HotLoop's write gate " +
-	"instead of to the equipment, and a write the gate refuses arrives at a Catch node with the gate's reason."
+const hotloopGateHelp = "\n\nWith a HotLoop selected under Write through HotLoop, the value goes to HotLoop's Safe writes " +
+	"instead of to the equipment, and a write that Safe writes refuses arrives at a Catch node with Safe writes' reason."
 
 // hotloopGateProps are the two properties the equipment write nodes carry.
 func hotloopGateProps() []node.Prop {
 	return []node.Prop{
 		{Name: "hotloop", Kind: node.PropConfigRef, Label: "Write through HotLoop", ConfigType: "hotloop-flow-hotloop",
-			Help: "Leave empty to write straight to the equipment. With a HotLoop here, the write goes to HotLoop's write " +
-				"gate instead, as the tag named below, and the equipment connection above is not used. If HotLoop " +
+			Help: "Leave empty to write straight to the equipment. With a HotLoop here, the write goes to HotLoop's Safe " +
+				"writes instead, as the tag named below, and the equipment connection above is not used. If HotLoop " +
 				"refuses, or can't be reached, the write does not happen: it never falls back to writing directly."},
 		{Name: "hotloopTag", Kind: node.PropTypedInput, Label: "HotLoop tag", Default: "",
 			TypeProp: "hotloopTagType", TypedInputTypes: hotloopStringTypes(), Placeholder: "plc-1/Setpoint",
