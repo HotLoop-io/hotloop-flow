@@ -1,4 +1,4 @@
-# Failover: a warm standby with a lease
+# Warm standby
 
 Two installs of Flow can share the job of one. One of them is the writer: it is the only one that sends anything to equipment. The other is the standby: it runs the same flows, reads, subscribes and keeps its context warm, but holds every equipment write until it takes the writer's place. If the writer dies, hangs or loses its link, the standby takes over in about the length of a lease, and the one that was the writer cannot write again until it wins the lease back.
 
@@ -15,7 +15,7 @@ Every write to equipment asks the same question just before it sends: do I hold 
 - A holder that is frozen and thawed, or cut off and reconnected, finds its lease gone, refuses its writes, and asks for the lease like anyone else.
 - The database's clock decides when the lease ends, so two boxes whose clocks disagree still agree on who holds it.
 
-The writes that ask are the ones that can command equipment: `modbus write`, `s7 write`, `opcua write` and `ethernetip write`, whether direct or through HotLoop's write gate, the `hotloop script` and `hotloop recipe` nodes, and in a FlowLab diagram the serial write, an instrument command that writes (alongside that instrument's own write switch) and the HotLoop write. Sending a message to an MQTT broker, a database or a notification is not fenced: it is not a command to equipment, and a repeat of it is harmless where a repeated setpoint may not be. A flow test stands in for the outside world and is never held.
+The writes that ask are the ones that can command equipment: `modbus write`, `s7 write`, `opcua write` and `ethernetip write`, whether direct or through HotLoop's Safe writes, the `hotloop script` and `hotloop recipe` nodes, and in a FlowLab diagram the serial write, an instrument command that writes (alongside that instrument's own write switch) and the HotLoop write. Sending a message to an MQTT broker, a database or a notification is not fenced: it is not a command to equipment, and a repeat of it is harmless where a repeated setpoint may not be. A flow test stands in for the outside world and is never held.
 
 ## What it costs and what it does not give you
 

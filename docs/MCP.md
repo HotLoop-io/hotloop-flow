@@ -66,7 +66,7 @@ without diagrams or instruments has neither the routes nor the tools. A control 
 how a person commands what a diagram drives, so setting one, running a diagram and
 switching an instrument's writes are in the audit log under the caller's name as
 they are for a person, and a diagram's write to equipment still goes through
-HotLoop's write gate and an instrument's own switch.
+HotLoop's Safe writes and an instrument's own switch.
 
 | Tool | Route | Permission | Does |
 |---|---|---|---|
