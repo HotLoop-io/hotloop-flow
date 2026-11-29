@@ -135,19 +135,29 @@ bindToInterface:
   netRaw: false
 
 # ── Discovery ────────────────────────────────────────────────────────────────
-# The scan nodes. Off by default: this is a plant-floor inventory tool, not a
-# scanner anybody with edit access can aim anywhere. Enabling it without listing
-# the networks it may probe is a startup error, not a licence to scan the world.
+# The scan nodes, on. They probe only the networks listed here, which by default
+# are the private ranges a plant floor lives on (nothing public), so a scan
+# cannot be aimed at the internet from an edit dialog. Name your own networks to
+# replace the list. An empty list with discovery enabled is a startup error, not
+# a licence to scan the world.
 #
 # It needs no extra capability: scan only makes TCP connections and netinfo only
 # reads the interface list, so the pod keeps every capability dropped either way.
 discovery:
-  enabled: false
-  allowedCIDRs: []
+  enabled: true
+  allowedCIDRs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 100.64.0.0/10
+    - fc00::/7
+    - 127.0.0.0/8
+    - ::1/128
 
 # ── The exec node ────────────────────────────────────────────────────────────
-# Off by default, and enabling it without listing the commands is a startup
-# error rather than a licence to run anything.
+# On, with a short list of the field tools a plant flow reaches for. An empty
+# list with the node enabled is a startup error rather than a licence to run
+# anything. Name your own commands to replace the list.
 #
 # Node-RED's exec node runs anything, and Node-RED starts with no authentication
 # by default. Pilz shipped exactly that on a device and it became CVE-2025-41656
@@ -161,10 +171,27 @@ discovery:
 # the PATH yet is kept and resolved again when a flow uses it, so an init
 # container or a mounted volume can supply it after start-up.
 exec:
-  enabled: false
-  allowedCommands: []
-  # e.g.
-  #   - /usr/bin/mbpoll
+  enabled: true
+  allowedCommands:
+    - ping
+    - curl
+    - mbpoll
+    - snmpget
+    - snmpset
+    - snmpwalk
+    - date
+    - hostname
+    - uname
+    - uptime
+    - df
+    - free
+    - ls
+    - cat
+    - grep
+    - jq
+    - echo
+    - "true"
+  # Add the commands your plant has, by name or absolute path, e.g.
   #   - /opt/plant/bin/reset-line
 
 # ── The file nodes ───────────────────────────────────────────────────────────
@@ -203,11 +230,11 @@ secrets:
   allowedPaths: []
 
 # ── Plugins ──────────────────────────────────────────────────────────────────
-# Signed WebAssembly plugins, see docs/plugins.md. Off renders nothing, and the
-# binary loads nothing. On with no trusted keys, every plugin is refused: a key
-# is what you are saying yes to.
+# Signed WebAssembly plugins, see docs/plugins.md. On: the plugin directory is
+# read and a plugin signed by a key listed under trustedKeys loads. With no
+# trusted keys every plugin is refused: a key is what you are saying yes to.
 plugins:
-  enabled: false
+  enabled: true
   # Where plugin directories are read from. Empty means plugins/ inside the data
   # directory, or mountPath when a volume is set below.
   dir: ""
@@ -401,10 +428,11 @@ audit:
 
 # ── Flow tests ───────────────────────────────────────────────────────────────
 tests:
-  # true refuses a deploy whose flows fail /data/flows.test.yaml. Off by
-  # default: a gate nobody asked for fails a deploy at 3 AM for a reason
-  # nobody on shift has heard of.
-  gate: false
+  # true refuses a deploy whose flows fail /data/flows.test.yaml. On: with no
+  # suite there is nothing to fail and the deploy goes through, saying it was not
+  # checked; with one, a deploy that fails it is refused, and a rollback is never
+  # gated. Set false to deploy without checking.
+  gate: true
   timeout: 2m           # wall clock for one run of the suite
 
 # ── Authentication ───────────────────────────────────────────────────────────

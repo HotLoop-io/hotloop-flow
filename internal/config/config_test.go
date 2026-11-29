@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -196,14 +197,50 @@ func TestPlaintextCredentialsNeedTheirOwnOptIn(t *testing.T) {
 	}
 }
 
+// The scan nodes and the exec node are on out of the box, each with a working
+// allowlist: the private ranges a plant lives on, and a short list of field
+// tools. An operator names their own and replaces it, or turns the node off.
+func TestDiscoveryAndExecAreOnWithWorkingAllowlists(t *testing.T) {
+	clearEnv(t)
+	withAdmin(t)
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Discovery.Enabled || len(cfg.Discovery.AllowedCIDRs) == 0 {
+		t.Errorf("discovery by default: %+v", cfg.Discovery)
+	}
+	for _, c := range cfg.Discovery.AllowedCIDRs {
+		if _, _, err := net.ParseCIDR(c); err != nil {
+			t.Errorf("the default network %q is not a CIDR: %v", c, err)
+		}
+		if c == "0.0.0.0/0" || c == "::/0" {
+			t.Errorf("the default allows the whole internet: %s", c)
+		}
+	}
+	if !cfg.Exec.Enabled || len(cfg.Exec.AllowedCommands) == 0 {
+		t.Errorf("exec by default: %+v", cfg.Exec)
+	}
+	for _, c := range cfg.Exec.AllowedCommands {
+		if c == "sh" || c == "bash" || c == "env" {
+			t.Errorf("the default exec list has %q, which runs any command", c)
+		}
+	}
+	t.Setenv("HOTLOOP_FLOW_DISCOVERY_ENABLED", "false")
+	t.Setenv("HOTLOOP_FLOW_EXEC_ENABLED", "false")
+	if cfg, err = Load(""); err != nil || cfg.Discovery.Enabled || cfg.Exec.Enabled {
+		t.Errorf("turned off from the environment: %v %+v %+v", err, cfg.Discovery, cfg.Exec)
+	}
+}
+
 func TestRefusesDiscoveryWithNoAllowlist(t *testing.T) {
 	clearEnv(t)
 	withAdmin(t)
-	t.Setenv("HOTLOOP_FLOW_DISCOVERY_ENABLED", "true")
-	_, err := Load("")
+	_, err := Load(writeConfig(t, "discovery:\n  enabled: true\n  allowedCIDRs: []\n"))
 	if err == nil || !strings.Contains(err.Error(), "discovery.allowedCIDRs is empty") {
 		t.Fatalf("err = %v, want discovery with an empty allowlist refused", err)
 	}
+	t.Setenv("HOTLOOP_FLOW_DISCOVERY_ENABLED", "true")
 	t.Setenv("HOTLOOP_FLOW_DISCOVERY_CIDRS", "10.20.0.0/24, 10.21.0.0/24")
 	cfg, err := Load("")
 	if err != nil {
@@ -217,7 +254,7 @@ func TestRefusesDiscoveryWithNoAllowlist(t *testing.T) {
 func TestRefusesExecWithNoAllowlist(t *testing.T) {
 	clearEnv(t)
 	withAdmin(t)
-	_, err := Load(writeConfig(t, "exec:\n  enabled: true\n"))
+	_, err := Load(writeConfig(t, "exec:\n  enabled: true\n  allowedCommands: []\n"))
 	if err == nil || !strings.Contains(err.Error(), "exec.allowedCommands is empty") {
 		t.Fatalf("err = %v, want exec with an empty allowlist refused", err)
 	}
@@ -399,7 +436,7 @@ func TestSecretAllowedPathsFromFileAndEnv(t *testing.T) {
 	}
 }
 
-// The deploy gate is off unless somebody turns it on, from the file or the
+// The deploy gate is on unless somebody turns it off, from the file or the
 // environment, and its suite sits beside the flow file under the flow file's
 // name.
 func TestTheTestsGate(t *testing.T) {
@@ -409,16 +446,16 @@ func TestTheTestsGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Tests.Gate || cfg.Tests.Timeout <= 0 {
-		t.Fatalf("defaults: %+v, want the gate off and a timeout", cfg.Tests)
+	if !cfg.Tests.Gate || cfg.Tests.Timeout <= 0 {
+		t.Fatalf("defaults: %+v, want the gate on and a timeout", cfg.Tests)
 	}
 	if got := filepath.Base(cfg.TestsPath()); got != "flows.test.yaml" {
 		t.Errorf("TestsPath = %s, want flows.test.yaml beside flows.json", got)
 	}
 
-	t.Setenv("HOTLOOP_FLOW_TESTS_GATE", "true")
-	if cfg, err = Load(""); err != nil || !cfg.Tests.Gate {
-		t.Fatalf("HOTLOOP_FLOW_TESTS_GATE=true: %v %+v", err, cfg.Tests)
+	t.Setenv("HOTLOOP_FLOW_TESTS_GATE", "false")
+	if cfg, err = Load(""); err != nil || cfg.Tests.Gate {
+		t.Fatalf("HOTLOOP_FLOW_TESTS_GATE=false: %v %+v", err, cfg.Tests)
 	}
 
 	t.Setenv("HOTLOOP_FLOW_TESTS_GATE", "")

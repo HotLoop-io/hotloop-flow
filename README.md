@@ -877,9 +877,10 @@ plant, and the memory goes back when it exits. The test proves it the hard way:
 the refused candidate has the same Link In, and after the refusal a message
 through the running flow's link still arrives.
 
-Three decisions worth knowing. **It's off by default**, because a gate an
-operator didn't ask for is a deploy that fails at 3 AM for a reason nobody on
-shift has heard of. **Tests that can't run don't pass**: a child that won't
+Three decisions worth knowing. **It's on by default.** With no suite beside the
+flow file there is nothing to fail and the deploy goes through, saying it wasn't
+checked; the day somebody writes a suite, every deploy runs it. Set
+`tests.gate: false` to deploy without checking. **Tests that can't run don't pass**: a child that won't
 start or a run longer than `tests.timeout` refuses the deploy and says which.
 And **rollbacks aren't gated.** A rollback is how somebody gets out of a bad
 state, to one that already ran, and holding it up on today's tests is how an
@@ -1281,8 +1282,9 @@ temp, fsync, rename, fsync the directory, three backups deep, so a power cut
 mid-save leaves you the old file or the new one, never half of each. If it ever
 reads a corrupt one, it falls back to a backup and says so out loud.
 
-**The discovery nodes are off by default** and bounded by an operator-configured
-CIDR allowlist. A hostname that resolves to one in-scope address and one
+**The discovery nodes are on by default** and bounded by a CIDR allowlist that
+starts as the private ranges a plant floor lives on, and that an operator
+replaces with their own networks. A hostname that resolves to one in-scope address and one
 out-of-scope address is refused outright, because otherwise DNS is just the way
 around the allowlist.
 
@@ -2188,12 +2190,12 @@ store:
     ackFlush: 100ms         # how long a delivered message waits to be marked done; 0s marks each one first
 
 discovery:
-  enabled: false
-  allowedCIDRs: []          # enabled with this empty is a startup error
+  enabled: true
+  allowedCIDRs: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, fc00::/7, 127.0.0.0/8, "::1/128"]   # naming your own replaces these; enabled with this empty is a startup error
 
 exec:
-  enabled: false
-  allowedCommands: []       # enabled with this empty is a startup error
+  enabled: true
+  allowedCommands: [ping, curl, mbpoll, snmpget, snmpset, snmpwalk, date, hostname, uname, uptime, df, free, ls, cat, grep, jq, echo, "true"]   # naming your own replaces these; enabled with this empty is a startup error
 
 files:
   allowedPaths: []          # extra trees on top of data.dir, which is always allowed
@@ -2265,10 +2267,10 @@ Secret.
 | `HOTLOOP_FLOW_CONTEXT_PERSIST`, `HOTLOOP_FLOW_CONTEXT_FLUSH_INTERVAL` | Persistent context. `false` turns it off; the interval is a duration such as `30s`. |
 | `HOTLOOP_FLOW_TRACE_OTLP_HEADERS` | Headers for the collector, `Name=value` pairs separated by commas, added to any in the file. For an API key that has no business in a ConfigMap. |
 | `HOTLOOP_FLOW_DURABLE_MAX_BYTES`, `HOTLOOP_FLOW_DURABLE_ACK_FLUSH` | The disk quota for durable wires, and how long a delivered message waits to be marked done. |
-| `HOTLOOP_FLOW_TESTS_GATE` | `true` turns on the [deploy gate](#the-deploy-gate). |
+| `HOTLOOP_FLOW_TESTS_GATE` | The [deploy gate](#the-deploy-gate), on by default; `false` turns it off. |
 | `HOTLOOP_FLOW_LOG_LEVEL`, `HOTLOOP_FLOW_LOG_FORMAT` | Logging. |
-| `HOTLOOP_FLOW_DISCOVERY_ENABLED`, `HOTLOOP_FLOW_DISCOVERY_CIDRS` | Discovery nodes. Comma-separated CIDRs. |
-| `HOTLOOP_FLOW_EXEC_ENABLED`, `HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS` | The exec node. Comma-separated commands. |
+| `HOTLOOP_FLOW_DISCOVERY_ENABLED`, `HOTLOOP_FLOW_DISCOVERY_CIDRS` | Discovery nodes, on by default; `false` turns them off. Comma-separated CIDRs replace the default private ranges. |
+| `HOTLOOP_FLOW_EXEC_ENABLED`, `HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS` | The exec node, on by default; `false` turns it off. Comma-separated commands replace the default field tools. |
 | `HOTLOOP_FLOW_PLUGINS_DIR`, `HOTLOOP_FLOW_PLUGIN_TRUSTED_KEYS` | Where plugins are, and the publisher keys to trust. Comma-separated keys. |
 | `HOTLOOP_FLOW_PLUGIN_GRANTS` | What plugins may use: `name=cap,cap;name=cap`. |
 | `HOTLOOP_FLOW_PLUGIN_MAX_MEMORY_MIB`, `HOTLOOP_FLOW_PLUGIN_MAX_TIMEOUT` | The ceilings on a plugin node's memory and per-message time. |
