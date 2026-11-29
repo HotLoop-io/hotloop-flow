@@ -11,6 +11,23 @@ fall over when a sensor starts talking faster than the thing reading it.
 [![License](https://img.shields.io/badge/license-HotLoop%20Source%201.0-blue)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.26-00ADD8)](go.mod)
 
+
+## Node-RED alternatives and LabVIEW alternatives
+
+### A Node-RED alternative you can ship
+
+Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 18 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+
+### Node-RED HMI you can ship
+
+You built the flows. Now you need a Node-RED HMI that holds up in production. HotLoop Glass is that HMI. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+
+### The same job, on a plant you own
+
+You want LabVIEW's job on the plant floor. HotLoop is compatible with LabVIEW and does the same job: connect the machine, keep the history, and put a screen in the browser. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+
+[Node-RED alternatives](https://hotloop.io/node-red-alternative/) keep your `flows.json`, and [LabVIEW alternatives](https://hotloop.io/labview-alternative/) start from your VIs in FlowLab. Both read the plant you already run.
+
 What that means on a bad night:
 
 - **Every queue has a ceiling, and every message that doesn't fit is counted.**

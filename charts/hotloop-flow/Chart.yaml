@@ -1,6 +1,6 @@
 apiVersion: v2
 name: hotloop-flow
-description: HotLoop Flow, a visual flow engine for the plant floor. One static Go binary.
+description: "HotLoop Flow, Node-RED alternatives for the plant floor: a visual flow engine that runs your flows.json, with a Node-RED HMI in HotLoop Glass and FlowLab, a LabVIEW alternative that imports your VIs. One static Go binary."
 type: application
 
 # Both are placeholders. helm-publish packages with --version and
@@ -23,6 +23,10 @@ keywords:
   - flow
   - automation
   - iot
+  - node-red-alternative
+  - node-red-hmi
+  - labview-alternative
+  - flowlab
 
 maintainers:
   - name: HotLoop LLC
