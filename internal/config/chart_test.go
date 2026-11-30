@@ -182,12 +182,20 @@ func TestChartHistoryAuditAndTestsValuesReachTheConfig(t *testing.T) {
 	}
 }
 
-// A default render has no plugin settings and no plugin volume, so an instance
-// that doesn't use plugins gets exactly the objects it got before they existed.
-func TestChartPluginsAreOffByDefault(t *testing.T) {
+// A default render has plugins on, with no trusted key (so every plugin is
+// refused until a person names one) and no plugin volume: the directory is the
+// one inside the data volume.
+func TestChartPluginsAreOnByDefaultWithNoKeyAndNoVolume(t *testing.T) {
 	render := helmRender(t)
-	if bytes.Contains(render, []byte("plugins:")) || bytes.Contains(render, []byte("name: plugins")) {
-		t.Errorf("a default render carries plugin settings:\n%s", render)
+	got := loadRendered(t, configFromRender(t, render)).Plugins
+	if !bytes.Contains(render, []byte("plugins:")) {
+		t.Errorf("a default render leaves plugins off:\n%s", render)
+	}
+	if len(got.TrustedKeys) != 0 {
+		t.Errorf("a default render trusts keys %v", got.TrustedKeys)
+	}
+	if bytes.Contains(render, []byte("name: plugins")) {
+		t.Errorf("a default render mounts a plugin volume:\n%s", render)
 	}
 }
 

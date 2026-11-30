@@ -436,6 +436,30 @@ type StoreDurable struct {
 	AckFlush time.Duration `yaml:"ackFlush"`
 }
 
+// DefaultDiscoveryCIDRs are the networks the scan nodes may probe when nobody
+// has named any: the private ranges a plant floor lives on (RFC 1918, the shared
+// 100.64.0.0/10 range overlay networks use, and IPv6 unique local) and this
+// machine itself. Nothing public is on it, so a flow cannot aim a scan at the
+// internet, and an operator who names their own networks replaces it.
+func DefaultDiscoveryCIDRs() []string {
+	return []string{
+		"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+		"fc00::/7", "127.0.0.0/8", "::1/128",
+	}
+}
+
+// DefaultExecCommands are the commands the exec node may run when nobody has
+// named any: the field tools a plant flow reaches for, each matched on the
+// resolved path of the one on the PATH. There is no shell in the list, so none
+// of them can be chained into an arbitrary command, and an operator who names
+// their own commands replaces it.
+func DefaultExecCommands() []string {
+	return []string{
+		"ping", "curl", "mbpoll", "snmpget", "snmpset", "snmpwalk", "date", "hostname",
+		"uname", "uptime", "df", "free", "ls", "cat", "grep", "jq", "echo", "true",
+	}
+}
+
 // Discovery gates the network discovery nodes.
 type Discovery struct {
 	Enabled bool `yaml:"enabled"`
@@ -448,8 +472,9 @@ type Discovery struct {
 
 // Exec gates the exec node.
 //
-// Off by default, and an enabled node with no allowed commands is a
-// configuration error rather than "anything goes". In Node-RED nothing sits
+// On by default with a short list of field tools (DefaultExecCommands), and an
+// enabled node with no allowed commands is a configuration error rather than
+// "anything goes". In Node-RED nothing sits
 // between "can edit a flow" and "can run any command": the exec node runs
 // whatever it is given, through a shell. Put that behind a default with no
 // authentication and you get CVE-2025-41656, Pilz shipping Node-RED on a
@@ -571,13 +596,15 @@ func Default() Config {
 			Context:     StoreContext{Persist: true, FlushInterval: 30 * time.Second},
 			Durable:     StoreDurable{MaxBytes: 256 << 20, AckFlush: 100 * time.Millisecond},
 		},
-		Logging:  Logging{Level: "info", Format: "text"},
-		Metrics:  Metrics{Enabled: true, Path: "/metrics"},
-		History:  History{Retain: 100},
-		Audit:    Audit{MaxBytes: 16 << 20, Keep: 4},
-		Tests:    Tests{Timeout: 2 * time.Minute},
-		Plugins:  Plugins{MaxMemoryMiB: 64, MaxTimeout: 5 * time.Second},
-		Failover: Failover{Name: "flow", TTL: 15 * time.Second, WriteMargin: 5 * time.Second},
+		Logging:   Logging{Level: "info", Format: "text"},
+		Metrics:   Metrics{Enabled: true, Path: "/metrics"},
+		History:   History{Retain: 100},
+		Audit:     Audit{MaxBytes: 16 << 20, Keep: 4},
+		Tests:     Tests{Gate: true, Timeout: 2 * time.Minute},
+		Discovery: Discovery{Enabled: true, AllowedCIDRs: DefaultDiscoveryCIDRs()},
+		Exec:      Exec{Enabled: true, AllowedCommands: DefaultExecCommands()},
+		Plugins:   Plugins{MaxMemoryMiB: 64, MaxTimeout: 5 * time.Second},
+		Failover:  Failover{Name: "flow", TTL: 15 * time.Second, WriteMargin: 5 * time.Second},
 		Trace: Trace{
 			Enabled: true, Traces: 256, MaxHops: 512, MaxMessageBytes: 16 << 10, MaxBytes: 16 << 20, PerSecond: 1000,
 			OTLP: OTLP{ServiceName: "hotloop-flow", Interval: 2 * time.Second},
@@ -702,8 +729,8 @@ func applyEnv(cfg *Config) {
 		})
 	}
 
-	if envBool("HOTLOOP_FLOW_TESTS_GATE") {
-		cfg.Tests.Gate = true
+	if os.Getenv("HOTLOOP_FLOW_TESTS_GATE") != "" {
+		cfg.Tests.Gate = envBool("HOTLOOP_FLOW_TESTS_GATE")
 	}
 	if envBool("HOTLOOP_FLOW_INSECURE") {
 		cfg.Auth.Enabled = false
@@ -712,8 +739,8 @@ func applyEnv(cfg *Config) {
 	if envBool("HOTLOOP_FLOW_ALLOW_PLAINTEXT_CREDENTIALS") {
 		cfg.Data.AllowPlaintextCredentials = true
 	}
-	if envBool("HOTLOOP_FLOW_DISCOVERY_ENABLED") {
-		cfg.Discovery.Enabled = true
+	if os.Getenv("HOTLOOP_FLOW_DISCOVERY_ENABLED") != "" {
+		cfg.Discovery.Enabled = envBool("HOTLOOP_FLOW_DISCOVERY_ENABLED")
 	}
 	if v := os.Getenv("HOTLOOP_FLOW_DISCOVERY_CIDRS"); v != "" {
 		cfg.Discovery.AllowedCIDRs = splitList(v)
@@ -747,8 +774,8 @@ func applyEnv(cfg *Config) {
 			cfg.Plugins.MaxTimeout = d
 		}
 	}
-	if envBool("HOTLOOP_FLOW_EXEC_ENABLED") {
-		cfg.Exec.Enabled = true
+	if os.Getenv("HOTLOOP_FLOW_EXEC_ENABLED") != "" {
+		cfg.Exec.Enabled = envBool("HOTLOOP_FLOW_EXEC_ENABLED")
 	}
 	if v := os.Getenv("HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS"); v != "" {
 		cfg.Exec.AllowedCommands = splitList(v)

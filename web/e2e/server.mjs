@@ -43,6 +43,10 @@ auth:
       permissions: ["*"]
 logging:
   level: warn
+# The specs share one server and one data directory, and tests.spec.ts leaves a suite in it; with the deploy gate on
+# (its default) every later spec would deploy against that suite. The gate has its own tests in internal/.
+tests:
+  gate: false
 `);
 
 const child = spawn(bin, ['-config', config], { stdio: 'inherit' });
