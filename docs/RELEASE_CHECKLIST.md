@@ -470,6 +470,13 @@ that says a version is out while its image still 401s is a lie with a link in it
   `curl -s https://hotloop.io/releases/flow/ | grep -c 'id="flow-X.Y.Z"'` prints `1`, and
   `/<language folder>/flow/` says X.Y.Z in each of the 13 other languages; each new feature's name
   is on the page.
+  Then prove the site is current and hand it off, in the same turn as the merge, never later: in the
+  site clone, `node scripts/release-fresh.mjs` exits 0 and prints `Flow: X.Y.Z on the site, X.Y.Z
+  live` (it is the same check that runs as "Site is current" every three hours and goes red when a
+  release has no note here). Then post READY TO TAG for the site to the lead with the merge sha. The
+  lead pushes the site's next version tag, one tag per push, and the iac `sites.tf` PR rolls it. This
+  step is closed when that PR has applied and the curl proof above passes, so the release is not
+  reported done before then.
 - `HotLoop-io/docs`: **sync docs.hotloop.io.** Its `scripts/sync-docs.mjs` reads
   this repo's `origin/main` and the release you just made from a local clone,
   rewrites every Flow page from the README and `docs/`, marks whatever is newer
