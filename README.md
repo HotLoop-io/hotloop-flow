@@ -60,7 +60,7 @@ Current release is `2.18.5`. The image is `ghcr.io/hotloop-io/hotloop-flow:2.18.
 for amd64 and arm64, the Helm repo is `https://hotloop.io/hotloop-flow/`, and
 [docs/deploying.md](docs/deploying.md) has Kubernetes, Podman and Quadlet. About
 104,000 lines of Go, a little under 40 percent of it tests, 117 node types for messages and 39 for FlowLab diagrams, and the race
-detector comes back clean on every package. Home and lab use is free, so is use by schools, nonprofits and government, and
+detector comes back clean on every package. Home use is free, so is use by schools, nonprofits and government, and
 use through EmberNet, a partner platform, business use included, is unrestricted, under the HotLoop Source License Agreement.
 
 ---
@@ -2792,7 +2792,7 @@ send their writes through HotLoop's Safe writes. All of that is under
 with them but a broker, if you give them one.
 
 Flow is under the same license as those four: the HotLoop Source License Agreement
-1.0. Home and lab use is free, and so is use by accredited schools and educational institutions, nonprofit organizations and government bodies. Any use that runs through
+1.0. Home use is free, and so is use by accredited schools and educational institutions, nonprofit organizations and government bodies. Any use that runs through
 [EmberNet](https://embernet.ai), a partner platform, business use included, is unrestricted. Outside
 EmberNet, hosting Flow as a service for other people, reselling it and embedding
 it in a product you sell are not granted, and other use needs a commercial license. Ask for one at info@hotloop.ai. Unlike the others, Flow's source is public, so you can
