@@ -14,7 +14,7 @@ You may copy, modify, create derivative works of, and redistribute the Licensed 
 
 You may make production use of the Licensed Work in these three ways, and only these three.
 
-(1) Home and Lab Use. You may use the Licensed Work for personal, household, hobby, non-commercial, educational, evaluation, development and testing purposes. Evaluation, development and testing count as Home and Lab Use only while the Licensed Work is not running, monitoring or controlling live operations of a business.
+(1) Home Use. You may use the Licensed Work for personal, household, hobby, non-commercial, educational, evaluation, development and testing purposes. Evaluation, development and testing count as Home Use only while the Licensed Work is not running, monitoring or controlling live operations of a business.
 
 (2) Education, Nonprofit and Government Use. If you are an Educational Institution, a Nonprofit Organization or a Government Body, you may use the Licensed Work for your own operations and mission, anywhere, without running it through EmberNet. You may have a contractor install and operate the Licensed Work for you, on equipment you own or control.
 
@@ -30,7 +30,7 @@ You may make production use of the Licensed Work in these three ways, and only t
 
 Each of the three is the institution itself. A for-profit subsidiary, affiliate or spin-off of an Educational Institution, a Nonprofit Organization or a Government Body is not one, and neither is a for-profit business that serves one.
 
-"Business Use" means any use by, for or on behalf of a company, partnership, sole proprietorship or other for-profit organization, or in the course of earning a living, to run, monitor, control or support its operations, facilities, products or services. It is Business Use whether the use is purely internal or reaches customers, and whether or not a fee is charged. Use that is not Home and Lab Use and is not covered by section 2(2) is Business Use.
+"Business Use" means any use by, for or on behalf of a company, partnership, sole proprietorship or other for-profit organization, or in the course of earning a living, to run, monitor, control or support its operations, facilities, products or services. It is Business Use whether the use is purely internal or reaches customers, and whether or not a fee is charged. Use that is not Home Use and is not covered by section 2(2) is Business Use.
 
 "Run it through EmberNet" means that each copy of the Licensed Work is deployed and operated under an EmberNet account. The account may be the account of the organization the Licensed Work is operated for, or the account of a systems integrator that installs and operates it for that organization. Either one is acceptable. A "systems integrator" is a business that installs, configures and operates the Licensed Work for its customers on equipment or in cloud accounts that the customer owns or controls. A systems integrator may charge for its own services, such as installation, configuration and support, but not for the Licensed Work itself or for access to it.
 
