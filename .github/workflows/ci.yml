@@ -828,8 +828,16 @@ jobs:
       # HotLoop-io/HotLoop-io. If they drift, fail here rather than ship an editor
       # whose colors quietly disagree with the brand standard.
       - name: Design tokens match the canonical copy
+        # main is resolved to a commit and the file is read at that commit. raw.githubusercontent.com caches a
+        # branch for five minutes, so a run just after a canonical change compared against the old file and
+        # failed with nothing in the log to say which one it had read. The commit is printed, and a mismatch
+        # prints the diff. CANON_SHA pins it, for proving the check against an older canonical commit.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/HotLoop-io/HotLoop-io/main/brand/tokens.css -o "$RUNNER_TEMP/canonical-tokens.css"
+          sha="${CANON_SHA:-$(gh api repos/HotLoop-io/HotLoop-io/commits/main --jq .sha)}"
+          echo "canonical HotLoop-io/HotLoop-io at $sha"
+          curl -fsSL "https://raw.githubusercontent.com/HotLoop-io/HotLoop-io/$sha/brand/tokens.css" -o "$RUNNER_TEMP/canonical-tokens.css"
           diff -u --strip-trailing-cr "$RUNNER_TEMP/canonical-tokens.css" web/src/tokens.css
 
       - name: Type-check and build the editor bundle
