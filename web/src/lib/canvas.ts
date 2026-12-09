@@ -230,6 +230,10 @@ export class Canvas {
     this.svg.addEventListener('pointercancel', () => this.endInteraction());
     this.svg.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.svg.addEventListener('contextmenu', (e) => e.preventDefault());
+    // A text selection somewhere on the page must not turn a press on a node into the browser's own drag of that
+    // selection, which cancels the pointer and leaves the node where it was after the first few pixels.
+    this.svg.addEventListener('dragstart', (e) => { if (e.target instanceof Element && !e.target.closest('[draggable="true"]')) e.preventDefault(); });
+    this.svg.addEventListener('selectstart', (e) => e.preventDefault());
     this.svg.addEventListener('keydown', (e) => this.onKeyDown(e));
 
 

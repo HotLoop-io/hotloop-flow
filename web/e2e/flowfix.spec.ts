@@ -4,7 +4,7 @@
 // that says what it means, configuration nodes by name, and one scrollbar at a time in the rail.
 
 import { expect, test, type Page } from '@playwright/test';
-import { canvasNode, centre, deployed, dialog, dropFromPalette, press, seed, signIn, tabState, threeNodes, token, topDeploy, type Entry } from './helpers';
+import { canvasNode, centre, deployed, dialog, dropFromPalette, seed, signIn, tabState, threeNodes, topDeploy, type Entry } from './helpers';
 
 const canvasSvg = (page: Page) => page.locator('.canvas-host > .canvas');
 const zoom = async (page: Page) => Number(await canvasSvg(page).getAttribute('data-zoom'));
@@ -201,30 +201,6 @@ test('an import never lands on top of the nodes that are there', async ({ page, 
       expect(apart, `nodes ${i} and ${j} overlap`).toBe(true);
     }
   }
-});
-
-test('a test that was just added is in the Tests panel before anything is run', async ({ page, request }) => {
-  const flows: Entry[] = [
-    { id: 't1', type: 'tab', label: 'Line 3' },
-    { id: 'i1', type: 'inject', z: 't1', props: [{ p: 'payload', v: '50', vt: 'num' }], x: 120, y: 120, wires: [['d1']] },
-    { id: 'd1', type: 'debug', z: 't1', complete: 'payload', x: 340, y: 120, wires: [] },
-  ];
-  await seed(request, flows);
-  await signIn(page, 'i1');
-  await press(request, 'i1');
-  const line = page.locator('.log-line').last();
-  await expect(line).toBeVisible();
-  await line.locator('[data-test="debug-make-test"]').click();
-  // The draft is named by the node types the canvas shows, not by their ids.
-  await expect(page.locator('[data-test="test-draft"]')).toHaveValue(/name: debug gets 50 from inject/);
-  await page.locator('[data-test="test-add"]').click();
-  await expect(page.locator('[data-test="tests-note"]')).toContainText('debug gets 50 from inject');
-  const listed = page.locator('[data-test="test-listed"]');
-  await expect(listed).toHaveCount(1);
-  await expect(listed).toContainText('debug gets 50 from inject');
-  expect(await (await request.get('/tests', { headers: { Authorization: `Bearer ${await token(request)}` } })).json()).toMatchObject({ count: 1, names: ['debug gets 50 from inject'] });
-  // Cleaned up for the specs that follow: the suite is shared.
-  await request.put('/tests', { headers: { Authorization: `Bearer ${await token(request)}`, 'Content-Type': 'text/yaml' }, data: 'tests:\n' });
 });
 
 test('a flow has a description, can be disabled, and carries variables, all kept in the file', async ({ page, request }) => {

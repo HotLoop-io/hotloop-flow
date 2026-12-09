@@ -70,6 +70,9 @@ test('a debug message becomes a test in two clicks, and the run is drawn on the 
   await page.locator('[data-test="test-add"]').click();
   await expect(page.locator('[data-test="tests-note"]')).toContainText('Added: out gets "LINE 3" from reading');
   await expect(page.locator('[data-test="tests-info"]')).toContainText('1 test in flows.test.yaml');
+  // And it is listed by name at once, before anything is run.
+  await expect(page.locator('[data-test="test-listed"]')).toHaveCount(1);
+  await expect(page.locator('[data-test="test-listed"]')).toContainText('out gets "LINE 3" from reading');
   const kept = await (await request.get('/tests', { headers: { Authorization: `Bearer ${await token(request)}` } })).json();
   expect(kept.count).toBe(1);
   expect(kept.tests).toContain('node: d1');

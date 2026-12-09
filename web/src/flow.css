@@ -176,6 +176,7 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 /* ── Canvas ────────────────────────────────────────────────────────────── */
 .canvas-host { grid-area: canvas; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--hl-bg); }
 .canvas {
+  user-select: none; -webkit-user-select: none;
   width: 100%; height: 100%; display: block; outline: none; touch-action: none;
   background:
     radial-gradient(circle, var(--hl-border) 1px, transparent 1.2px) 0 0 / 20px 20px,
@@ -284,7 +285,7 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .test-badge text { fill: var(--hl-on-accent); font-size: 11px; font-weight: 800; pointer-events: none; }
 
 .zoom-bar {
-  position: absolute; inset-inline-end: var(--hl-s3); bottom: var(--hl-s3); z-index: 6; display: flex; align-items: center; gap: 2px; padding: 2px;
+  user-select: none; position: absolute; inset-inline-end: var(--hl-s3); bottom: var(--hl-s3); z-index: 6; display: flex; align-items: center; gap: 2px; padding: 2px;
   background: var(--hl-card); border: 1px solid var(--hl-border); border-radius: var(--hl-r-card); box-shadow: var(--hl-sh-2);
 }
 .zoom-bar .zoom-percent { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
