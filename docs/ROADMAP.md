@@ -288,7 +288,10 @@ node it leaves. [diagrams.md](diagrams.md) has the rest.
 - [x] Push one flow file, and so one set of diagrams, to every Flow install a
       tenant runs in EmberNet, with a check after each and a failed one put
       back ([stations.md](stations.md)), proven on three real Flow processes
-- [ ] Proven on a Pi for a day, which needs the board and a long run
+- [x] Proven on a Pi for a day: 39.7 hours on a Raspberry Pi 5 at 20 requests a
+      second, 2,861,026 answered and none failed, resident memory steady near
+      49 MB, about 1.3 MiB an hour written to disk. The numbers are in
+      [bench/README.md](bench/README.md#a-day-on-a-raspberry-pi-5)
 
 ---
 

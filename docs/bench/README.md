@@ -180,6 +180,30 @@ directions. These numbers are for the board as it sits.
 **This is the bench flow, not durable wires.** Nothing here measures the SQLite
 store or SD card writes.
 
+## A day on a Raspberry Pi 5
+
+**Measured 2026-12-06 and 2026-12-07.** The published `2.18.5` arm64 image as a
+pod on a k3s node, one Raspberry Pi 5 with 8 GB, Ubuntu 26.04.1 LTS, root on
+NVMe. The flow is [`durable/flow.json`](durable/flow.json) without the InfluxDB
+node, with persistent context on at its default flush interval, so the
+counter is written to the state database. A producer in the same pod posted 20
+readings a second for 39.7 hours. A sidecar in the pod read
+`/proc/<pid>/io`, `VmRSS` and the SoC temperature every five minutes.
+
+| 39.7 hours | Result |
+|---|---|
+| Readings answered `200` | 2,861,026 |
+| Readings that failed | 0 |
+| Resident memory, steady state | 47.1 to 49.0 MiB |
+| Written to storage by the process | about 1.3 MiB an hour |
+| SoC temperature, highest | 49.6 C |
+
+Resident memory read 97 MiB in the first minute, while the flow loaded, and
+sat at about 49 MiB from the first five-minute sample to the last. Every sample
+is in [pi5-day-samples.tsv](pi5-day-samples.tsv).
+This is a Pi 5, not a Pi 4 or a Zero 2 W, and the card writes of an SD card are
+a different measurement.
+
 ## Memory
 
 RSS is the process's own resident memory, read from `/proc`. It is not what
