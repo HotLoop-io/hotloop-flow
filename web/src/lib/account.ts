@@ -6,7 +6,7 @@
 // anybody out.
 
 import { type Api, ApiError, type MFASetup } from './api';
-import { openDialog } from './dialogs';
+import { openDialog, tell } from './dialogs';
 import Mfa, { type Step } from '../components/dialogs/Mfa.svelte';
 import { tr, serverText } from './i18n.svelte';
 
@@ -21,7 +21,7 @@ export async function twoFactorDialog(api: Api): Promise<void> {
   try {
     enabled = (await api.mfaStatus()).enabled;
   } catch (ex) {
-    alert(tr('lib.mfa_read_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+    await tell(tr('lib.mfa_read_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('topbar.twofactor'));
     return;
   }
 
@@ -36,7 +36,7 @@ export async function twoFactorDialog(api: Api): Promise<void> {
   try {
     setup = await api.mfaSetup();
   } catch (ex) {
-    alert(tr('lib.mfa_start_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+    await tell(tr('lib.mfa_start_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('topbar.twofactor'));
     return;
   }
 

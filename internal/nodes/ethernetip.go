@@ -64,11 +64,12 @@ func (enipQuiet) Info(string, ...any)  {}
 
 func registerEtherNetIPConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-ethernetip",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "network",
-		IsConfig: true,
+		Type:         "hotloop-flow-ethernetip",
+		PaletteLabel: "EtherNet/IP controller",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own EtherNet/IP connection, for tag access on ControlLogix, CompactLogix " +

@@ -119,11 +119,12 @@ type mqttBrokerSettings struct {
 
 func registerMQTTBroker() {
 	node.MustRegister(node.Descriptor{
-		Type:     "mqtt-broker",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "mqtt",
-		IsConfig: true,
+		Type:         "mqtt-broker",
+		PaletteLabel: "MQTT broker",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "mqtt",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatPartial,
 			Notes: "MQTT 3.1, 3.1.1 and 5. Connection, credentials, TLS, clean session, keepalive, " +

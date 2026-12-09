@@ -71,11 +71,12 @@ type hotloopConn struct {
 
 func registerHotloopConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-hotloop",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "network",
-		IsConfig: true,
+		Type:         "hotloop-flow-hotloop",
+		PaletteLabel: "HotLoop connection",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own connection to a HotLoop. Logs in with an account and sends " +

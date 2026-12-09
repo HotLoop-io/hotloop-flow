@@ -6,6 +6,7 @@
 // and takes it down again.
 
 import { mount, unmount, type Component } from 'svelte';
+import Notice from '../components/dialogs/Notice.svelte';
 
 /** What every dialog component is given. */
 export interface DialogProps<R> {
@@ -34,4 +35,13 @@ export function openDialog<R, P extends Record<string, unknown> = Record<string,
     };
     instance = mount(component, { target, props: { ...props, done } as P & DialogProps<R> });
   });
+}
+
+/**
+ * Says something and waits for OK. This is the editor's alert(): nothing in the
+ * editor calls the browser's own pop-ups, because they freeze the whole page and
+ * look like nothing else on it.
+ */
+export async function tell(message: string, title: string): Promise<void> {
+  await openDialog<null, { title: string; message: string }>(Notice, { title, message });
 }

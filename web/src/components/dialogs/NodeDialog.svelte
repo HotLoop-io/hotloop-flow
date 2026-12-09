@@ -31,6 +31,8 @@
   let error = $state('');
 
   const level = descriptor?.compatibility.level ?? '';
+  /** What the badge means, in words: it was a bare word before, with nothing to say what 'partial' leaves out. */
+  const levelHelp = $derived(level ? tr('dialogs.nodedialog.level_help_' + level) : '');
 
   function commit(): void {
     const values: Record<string, unknown> = {};
@@ -53,7 +55,7 @@
 <Dialog title={descriptor?.paletteLabel ?? entry.type} chip={descriptor?.color ?? ''} backdropClose focusField onclose={() => done(null)} onsubmit={commit}>
   {#snippet badge()}
     {#if descriptor}
-      <span class="badge {level === 'hotloop-flow-only' ? 'only' : level}" title={descriptor.compatibility.notes ?? ''}>{tr('dialogs.nodedialog.level_' + level)}</span>
+      <span class="badge {level === 'hotloop-flow-only' ? 'only' : level}" title={[levelHelp, descriptor.compatibility.notes ?? ''].filter(Boolean).join(' ')} data-test="compat-badge">{tr('dialogs.nodedialog.level_' + level)}</span>
     {/if}
   {/snippet}
 
@@ -94,10 +96,11 @@
   {/if}
 
   {#snippet help()}
-    {#if descriptor?.help}
+    {#if descriptor && (descriptor.help || levelHelp)}
       <details class="dialog-help">
         <summary>{tr('dialogs.nodedialog.about_this_node')}</summary>
-        <p>{descriptor.help}</p>
+        {#if descriptor.help}<p>{descriptor.help}</p>{/if}
+        {#if levelHelp}<p data-test="compat-explained"><strong>{tr('dialogs.nodedialog.level_' + level)}.</strong> {levelHelp}</p>{/if}
         {#if descriptor.compatibility.notes}<p class="muted">{descriptor.compatibility.notes}</p>{/if}
       </details>
     {/if}

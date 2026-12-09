@@ -5,7 +5,7 @@
   import type { TestReport } from '../../lib/api';
 
   export type TestsView =
-    | { kind: 'info'; note: string; text: string }
+    | { kind: 'info'; note: string; text: string; names?: string[] }
     | { kind: 'running' }
     | { kind: 'report'; report: TestReport };
 
@@ -32,6 +32,15 @@
       {:else if view.kind === 'info'}
         {#if view.note}<div class="test-summary pass" data-test="tests-note">{view.note}</div>{/if}
         <div class="empty" data-test="tests-info">{view.text}</div>
+        <!-- What is in the suite, before anything is run, so a test that was just added is there to see. -->
+        {#each view.names ?? [] as name, i (i)}
+          <div class="test-result listed" data-test="test-listed">
+            <div class="meta">
+              <span class="kind test-listed">{tr('panels.tests.not_run')}</span>
+              <span class="name">{name}</span>
+            </div>
+          </div>
+        {/each}
       {:else}
         {@const tests = view.report.tests ?? []}
         {@const ok = view.report.failed === 0 && view.report.errored === 0}

@@ -64,10 +64,11 @@ test('types are written on the wires, a clash is drawn red and refused at deploy
   if (process.env.TYPED_WIRES_SHOT) await page.screenshot({ path: `${process.env.TYPED_WIRES_SHOT}-clash.png` });
 
   // Deploy is refused, and what is running is what was running.
-  const alerted = new Promise<string>((resolve) => page.once('dialog', (d) => { resolve(d.message()); void d.dismiss(); }));
   await topDeploy(page).click();
   await page.locator('[data-test="deploy-confirm"]').click();
-  expect(await alerted).toContain('payload.temp: the sender sends string and the receiver takes number');
+  await expect(page.locator('[data-test="notice-dialog-text"]')).toContainText('payload.temp: the sender sends string and the receiver takes number');
+  await page.locator('[data-test="notice-dialog-ok"]').click();
+  await expect(page.locator('.dialog')).toHaveCount(0);
   const live = await deployed(request);
   expect(live.find((e) => e.id === 's1')!.ew_outSchemas).toEqual([message('number')]);
 
@@ -148,9 +149,10 @@ test('an Inject literal the next node can never take is drawn as a clash and ref
     'the inject sets 42, which the receiver does not take: got number, want string');
   if (process.env.TYPED_WIRES_SHOT) await page.screenshot({ path: `${process.env.TYPED_WIRES_SHOT}-inject-clash.png` });
 
-  const alerted = new Promise<string>((resolve) => page.once('dialog', (d) => { resolve(d.message()); void d.dismiss(); }));
   await topDeploy(page).click();
   await page.locator('[data-test="deploy-confirm"]').click();
-  expect(await alerted).toContain('inject "reading" (i1) output 1 -> "limit" (l1): payload: the inject sets 42');
+  await expect(page.locator('[data-test="notice-dialog-text"]')).toContainText('inject "reading" (i1) output 1 -> "limit" (l1): payload: the inject sets 42');
+  await page.locator('[data-test="notice-dialog-ok"]').click();
+  await expect(page.locator('.dialog')).toHaveCount(0);
   expect((await deployed(request)).find((e) => e.id === 'l1')!.ew_inSchema).toEqual(takes('number'));
 });

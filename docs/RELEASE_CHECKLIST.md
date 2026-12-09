@@ -154,14 +154,14 @@ release PR leaves it at `"amd64"`, and the follow-up changes it to
 `"amd64 arm64"` along with the version text and nothing else (Patrick, 2026-11-01).
 
 An amd64 run must not take an image away from a box on another architecture.
-`X.Y.Z` is new and holds what the run built. `X.Y` and `X` are tags other boxes
-follow, so `build/publish-tags.sh` puts the new amd64 image on them and keeps
-for every other platform the image the tag already points at. Flow publishes no
-`stable` tag: `X.Y` and `X` are the ones that float. A workflow was touched, so
+`X.Y.Z` is new and holds what the run built. `X.Y`, `X` and `stable` are tags
+other boxes follow (every box tracks `stable`), so `build/publish-tags.sh` puts
+the new amd64 image on them and keeps for every other platform the image the tag
+already points at. A pre-release tag moves none of the three. A workflow was touched, so
 `actionlint .github/workflows/*.yml` runs with the gates in section 4.
 
 After the tag, section 8's manifest check reads the lists: `X.Y.Z` holds the
-platforms that run built, and `X` still holds an arm64 image.
+platforms that run built, `stable` resolves to the same digest as `X.Y.Z`, and `X` still holds an arm64 image.
 
 ## 4. Gates
 
@@ -383,7 +383,7 @@ curl -s -D - -o manifest.json -H "Authorization: Bearer $T" \
 python -c 'import json; print(sorted(p["platform"]["architecture"] for p in json.load(open("manifest.json"))["manifests"] if p["platform"]["architecture"] != "unknown"))'
 ```
 
-`200`, a digest, and the platforms this tag built: `['amd64']` for the first run of a release, `['amd64', 'arm64']` after the follow-up. For the floating tags, the platforms they held before still show: `curl` the same manifest for `X` and `X.Y` and for the previous release's tag, and nothing that was there may be gone. A `401` means the package isn't public
+`200`, a digest, and the platforms this tag built: `['amd64']` for the first run of a release, `['amd64', 'arm64']` after the follow-up. For the floating tags, the platforms they held before still show: `curl` the same manifest for `X`, `X.Y` and `stable` and for the previous release's tag, and nothing that was there may be gone. A `401` means the package isn't public
 (section 10). Then pull it for real with an empty auth file, so no stored login
 can help, and ask it what it is:
 

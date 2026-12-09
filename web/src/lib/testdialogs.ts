@@ -4,7 +4,7 @@
 // line and the deploy gate do, so the three can't disagree about what passed.
 
 import { type Api, ApiError } from './api';
-import { openDialog } from './dialogs';
+import { openDialog, tell } from './dialogs';
 import TextEdit from '../components/dialogs/TextEdit.svelte';
 import { tr, serverText } from './i18n.svelte';
 
@@ -44,7 +44,7 @@ async function offerDraft(api: Api, make: () => Promise<{ name: string; yaml: st
     draft = await make();
   } catch (ex) {
     if (ex instanceof ApiError && ex.status === 401) throw ex;
-    alert(tr('lib.test_from_message_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+    await tell(tr('lib.test_from_message_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('editor.tests'));
     return null;
   }
 
@@ -62,7 +62,7 @@ async function offerDraft(api: Api, make: () => Promise<{ name: string; yaml: st
     } catch (ex) {
       if (ex instanceof ApiError && ex.status === 401) throw ex;
       // Back to the draft with the reason, rather than losing the edit.
-      alert(tr('lib.test_not_added', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+      await tell(tr('lib.test_not_added', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('editor.tests'));
     }
   }
 }
@@ -74,7 +74,7 @@ export async function editSuiteDialog(api: Api): Promise<boolean> {
     current = await api.tests();
   } catch (ex) {
     if (ex instanceof ApiError && ex.status === 401) throw ex;
-    alert(tr('lib.tests_load_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+    await tell(tr('lib.tests_load_failed', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('editor.tests'));
     return false;
   }
   let text = current.tests || 'tests:\n';
@@ -90,7 +90,7 @@ export async function editSuiteDialog(api: Api): Promise<boolean> {
       return true;
     } catch (ex) {
       if (ex instanceof ApiError && ex.status === 401) throw ex;
-      alert(tr('lib.tests_not_saved', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+      await tell(tr('lib.tests_not_saved', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('editor.tests'));
     }
   }
 }

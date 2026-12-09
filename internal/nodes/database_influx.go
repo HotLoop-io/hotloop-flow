@@ -47,11 +47,12 @@ type InfluxTarget interface {
 
 func registerInfluxConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-influxdb",
-		Category: node.CategoryConfig,
-		Color:    colorStorage,
-		Icon:     "db",
-		IsConfig: true,
+		Type:         "hotloop-flow-influxdb",
+		PaletteLabel: "InfluxDB server",
+		Category:     node.CategoryConfig,
+		Color:        colorStorage,
+		Icon:         "db",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own InfluxDB connection, targeting the App Store's influxdb-app.",

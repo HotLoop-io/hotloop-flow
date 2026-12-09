@@ -16,13 +16,14 @@
   import { applyTheme, isDark } from '../lib/theme';
   import { IN_KEY, OUT_KEY, type WireProblem } from '../lib/wiretypes';
   import { twoFactorDialog } from '../lib/account';
-  import { openDialog } from '../lib/dialogs';
+  import { openDialog, tell } from '../lib/dialogs';
   import { draftTestDialog, draftTestFromTraceDialog, editSuiteDialog } from '../lib/testdialogs';
   import AskText from './dialogs/AskText.svelte';
   import Conflict from './dialogs/Conflict.svelte';
   import Export from './dialogs/Export.svelte';
   import FlowProps from './dialogs/FlowProps.svelte';
   import GroupProps from './dialogs/GroupProps.svelte';
+  import NewDiagram from './dialogs/NewDiagram.svelte';
   import Import from './dialogs/Import.svelte';
   import Instance, { type InstanceOutcome } from './dialogs/Instance.svelte';
   import NodeDialog from './dialogs/NodeDialog.svelte';
@@ -41,16 +42,18 @@
   import Palette from './Palette.svelte';
   import TabBar from './TabBar.svelte';
   import TopBar from './TopBar.svelte';
+  import ZoomBar from './ZoomBar.svelte';
 
   interface Props {
     api: Api;
     descriptors: Descriptor[];
     version: string;
     canSignOut: boolean;
+    user: string;
     onsignout: () => void;
     onsessionlost: () => void;
   }
-  let { api, descriptors, version, canSignOut, onsignout, onsessionlost }: Props = $props();
+  let { api, descriptors, version, canSignOut, user, onsignout, onsessionlost }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const byType = new Map(descriptors.map((d) => [d.type, d]));
@@ -70,6 +73,8 @@
   const bump = () => { rev++; };
 
   let dark = $state(isDark());
+  /** How close the canvas on show is, in percent, for the zoom buttons. */
+  let zoomPct = $state(100);
   let live = $state(null as boolean | null);
 
   // ── What is on show ────────────────────────────────────────────────────────
@@ -87,7 +92,7 @@
 
   // Plain copies, made fresh each time, so a rename shows: the entries
   // themselves are edited in place and a screen can't see that.
-  const flows = $derived.by(() => { void rev; return shown.tabs().map((t) => ({ id: t.id, label: String(t.label ?? tr('editor.default_flow')) })); });
+  const flows = $derived.by(() => { void rev; return shown.tabs().map((t) => ({ id: t.id, label: String(t.label ?? tr('editor.default_flow')), disabled: t.disabled === true })); });
   const subflows = $derived.by(() => {
     void rev;
     return shown.subflows().map((t) => ({ id: t.id, label: String(t.name || tr('editor.default_subflow')), color: typeof t.color === 'string' && t.color ? t.color : '#DDAA99' }));
@@ -124,8 +129,14 @@
     bump();
     canvas?.render();
     viewCanvas?.render();
+    // The panels' own sentences ("Nothing deployed yet", the test count) were worked out in the language
+    // of the moment they were asked for, so they are asked for again.
+    void refreshHistory();
+    void refreshTests();
   }
   onMount(() => onLanguageChange(() => void relocalize()));
+
+  $effect(() => { void viewing; zoomPct = shownCanvas()?.zoomPercent() ?? 100; });
 
   // ── A line of feedback over the canvas ─────────────────────────────────────
   // What a copy took, what an import added, why a group could not be made. It
@@ -172,6 +183,17 @@
       return;
     }
     await openDialog<boolean, { graph: Graph; from: FlowEntry; port: number; to: FlowEntry }>(WireProps, { graph, from: w.from, port: w.port, to: w.to });
+  }
+
+  /** Presses an Inject node's button. The node has to be deployed: what is sent is what the runtime has. */
+  async function fireNode(entry: FlowEntry): Promise<void> {
+    try {
+      await api.inject(entry.id);
+      notice(tr('editor.fired', { name: graph.label(entry) }));
+    } catch (ex) {
+      if (ex instanceof ApiError && ex.status === 401) { failed(ex, ''); return; }
+      notice(ex instanceof ApiError && ex.status === 404 ? tr('editor.fire_not_deployed') : ex instanceof Error ? serverText(ex.message) : String(ex));
+    }
   }
 
   /** A flow's name, and deleting it. */
@@ -297,13 +319,14 @@
     void refreshDiagram();
   }
 
-  function addFlow(): void {
-    const label = prompt(tr('editor.name_for_new_flow'), tr('editor.flow_n', { n: graph.tabs().length + 1 }));
-    if (label) {
-      graph.addTab(label);
-      bump();
-      canvas.render();
-    }
+  async function addFlow(): Promise<void> {
+    const label = await askName(tr('editor.new_flow'), tr('editor.flow_n', { n: graph.tabs().length + 1 }), 'new-flow');
+    if (!label) return;
+    graph.addTab(label);
+    bump();
+    canvas.render();
+    // The new flow is empty and has nothing to fit: show it at a size a node can be placed in.
+    canvas.fit();
   }
 
   // ── Diagrams ───────────────────────────────────────────────────────────────
@@ -440,7 +463,10 @@
   $effect(() => { void runId; untrack(stopReplay); });
 
   async function diagAction(what: () => Promise<unknown>): Promise<void> {
-    try { await what(); } catch (ex) { notice(ex instanceof Error ? ex.message : String(ex)); }
+    try { await what(); } catch (ex) {
+      // A diagram that was never deployed has no runtime to answer; say so in words rather than with the route.
+      notice(ex instanceof ApiError && ex.status === 404 ? tr('editor.diagram_not_deployed') : ex instanceof Error ? ex.message : String(ex));
+    }
     await refreshDiagram();
   }
 
@@ -470,14 +496,20 @@
     await diagAction(async () => { await api.setProbes(runId, [...probes]); await api.setBreakpoints(runId, [...bps]); });
   }
 
-  function addDiagram(): void {
-    const label = prompt(tr('editor.name_for_new_diagram'), tr('editor.diagram_n', { n: graph.tabs().length + 1 }));
-    if (!label) return;
-    const body = confirm(tr('editor.is_loop_body'));
-    const tab = graph.addTab(label);
-    graph.makeDiagram(tab.id, body ? { role: 'body' } : {});
+  async function addDiagram(): Promise<void> {
+    const made = await openDialog<{ name: string; body: boolean } | null, { initial: string }>(
+      NewDiagram, { initial: tr('editor.diagram_n', { n: graph.tabs().length + 1 }) });
+    if (!made) return;
+    const tab = graph.addTab(made.name);
+    graph.makeDiagram(tab.id, made.body ? { role: 'body' } : {});
+    // Nothing of it is deployed yet. Said at once, so Run is off until it is, instead of
+    // waiting for the next time a tab is picked to find that out.
+    diag = null;
+    diagMissing = true;
     bump();
     canvas.render();
+    canvas.fit();
+    void refreshDiagram();
   }
 
   // ── The debug dock ─────────────────────────────────────────────────────────
@@ -532,6 +564,17 @@
         : trn('editor.nothing_matches_hidden', logItems.length),
   );
 
+  /**
+   * What a log line calls the node it is about: the name it was given, else what the
+   * canvas draws on it (its type), and the id only for a node that is not on the canvas
+   * at all, which is the one thing left that can identify it.
+   */
+  function nodeLabel(id: string, name: string): string {
+    if (name) return name;
+    const entry = canvasNodeOf(id);
+    return entry ? graph.label(entry) : id;
+  }
+
   function appendEvent(e: RuntimeEvent): void {
     // A diagram's events paint the canvas and the bar; they are not log lines.
     if (e.topic.startsWith('diagram/')) { onDiagramEvent(e); return; }
@@ -552,15 +595,15 @@
     let body: string;
     switch (e.topic) {
       case 'debug':
-        node = String(e.data.name || e.data.id || '');
+        node = nodeLabel(String(e.data.id || ''), String(e.data.name || ''));
         body = String(e.data.msg);
         break;
       case 'error':
-        node = String(e.data.nodeId ?? '');
+        node = nodeLabel(String(e.data.nodeId ?? ''), '');
         body = String(e.data.error);
         break;
       case 'dropped':
-        node = String(e.data.nodeId ?? '');
+        node = nodeLabel(String(e.data.nodeId ?? ''), '');
         body = tr('editor.dropped_message', { policy: String(e.data.policy) });
         break;
       default:
@@ -705,7 +748,7 @@
       onsessionlost();
       return;
     }
-    alert(`${what}: ${ex instanceof Error ? serverText(ex.message) : ex}`);
+    void tell(ex instanceof Error ? serverText(ex.message) : String(ex), what);
   }
 
   // ── Tests ──────────────────────────────────────────────────────────────────
@@ -717,7 +760,7 @@
       const text = t.count === 0
         ? tr('editor.no_tests_yet')
         : trn(t.gate ? 'editor.tests_in_gated' : 'editor.tests_in', t.count, { file: t.file });
-      testsView = { kind: 'info', note, text };
+      testsView = { kind: 'info', note, text, names: t.names ?? [] };
     } catch (ex) {
       if (ex instanceof ApiError && ex.status === 401) {
         failed(ex, tr('editor.tests'));
@@ -1006,6 +1049,8 @@
     bump();
     canvas.render();
     notice(describeImport(result));
+    // Put below what was there, which may be out of view: bring it in.
+    if (result.moved) canvas.fit();
   }
 
   function runImport(text: string): void {
@@ -1123,11 +1168,14 @@
       onSelectionChange: bump,
       onNotice: notice,
       onEditWire: (w) => void editWire(w),
+      onFireNode: (entry) => void fireNode(entry),
       onViewChange: bump,
+      onZoom: (p) => { if (!viewing) zoomPct = p; },
     });
     viewCanvas = new Canvas(viewHost!, viewGraph, {
       onEditNode: () => undefined,
       onSelectionChange: () => undefined,
+      onZoom: (p) => { if (viewing) zoomPct = p; },
     }, { readOnly: true });
 
     graph.onChange(() => {
@@ -1143,7 +1191,7 @@
     void refreshDiagram();
     void load().catch((ex) => {
       if (ex instanceof ApiError && ex.status === 401) onsessionlost();
-      else alert(tr('editor.could_not_load_flows', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }));
+      else void tell(tr('editor.could_not_load_flows', { error: ex instanceof Error ? serverText(ex.message) : String(ex) }), tr('dialogs.notice.title'));
     });
 
     const refresh = async () => {
@@ -1185,7 +1233,7 @@
 
 <div class="editor">
   <TopBar
-    {version} {live} {canSignOut} {dark}
+    {version} {live} {canSignOut} {user} {dark}
     deployDisabled={!dirty || viewing !== null || reviewDiff !== null || reviewBusy}
     importDisabled={viewing !== null}
     onsearch={() => (searchOpen ? closeSearch() : void openSearch())}
@@ -1204,9 +1252,9 @@
     state={tabState} {dirty}
     onpick={pickTab}
     onedit={(id) => void editFlow(id)}
-    onaddflow={addFlow}
+    onaddflow={() => void addFlow()}
     onaddsubflow={() => void newSubflow()}
-    onadddiagram={addDiagram}
+    onadddiagram={() => void addDiagram()}
     ontosubflow={() => void selectionToSubflow()}
     onlayout={tidyLayout}
     onflowprops={() => void editFlow(shown.activeTab)}
@@ -1231,7 +1279,7 @@
   <main class="canvas-host" class:viewing={viewing !== null} class:has-bar={activeIsDiagram} bind:this={host}>
     {#if activeIsDiagram}
       <DiagramBar
-        runState={diagState} error={diag?.run?.error ?? ''} problems={diagProblems} warnings={diag?.warnings ?? []} highlight={highlightOn}
+        canRun={diag !== null && !diagMissing} runState={diagState} error={diag?.run?.error ?? ''} problems={diagProblems} warnings={diag?.warnings ?? []} highlight={highlightOn}
         waiting={diag?.run?.waiting ?? []} hasSelection={selectionSize > 0} canExpand={openable.length > 0} expandedSelected={openableOpen} {breakOnSelection}
         panelHref={`panel/${encodeURIComponent(runId)}`} nodeName={nameOf}
         onrun={() => void diagAction(() => api.runDiagram(runId, { highlightMs: highlightOn ? HIGHLIGHT_MS : 0 }))}
@@ -1254,6 +1302,11 @@
         {failover.role === 'lost' ? tr('editor.failover_lost', { owner: failover.owner }) : tr('editor.failover_standby', { owner: failover.owner })}
       </div>
     {/if}
+    <ZoomBar
+      percent={zoomPct}
+      onin={() => shownCanvas().zoomBy(1.25)} onout={() => shownCanvas().zoomBy(0.8)}
+      onreset={() => shownCanvas().zoomTo(100)}
+    />
     {#if noticeText}
       <div class="toast" role="status" data-test="notice">{noticeText}</div>
     {/if}

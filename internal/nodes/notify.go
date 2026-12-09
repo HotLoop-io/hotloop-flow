@@ -262,7 +262,7 @@ var topicRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 func registerNtfy() {
 	node.MustRegister(node.Descriptor{
-		Type: "hotloop-flow-ntfy", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
+		Type: "hotloop-flow-ntfy", PaletteLabel: "ntfy server", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
 		Compatibility: node.Compatibility{Level: node.CompatOnly, Notes: "HotLoop Flow's own ntfy server, the same settings HotLoop core publishes alarms with."},
 		Props: []node.Prop{
 			{Name: "name", Kind: node.PropString, Label: "Name"},
@@ -385,7 +385,7 @@ func (s *gotifyServer) Receive(context.Context, *engine.Msg, node.Emitter) error
 
 func registerGotify() {
 	node.MustRegister(node.Descriptor{
-		Type: "hotloop-flow-gotify", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
+		Type: "hotloop-flow-gotify", PaletteLabel: "Gotify server", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
 		Compatibility: node.Compatibility{Level: node.CompatOnly, Notes: "HotLoop Flow's own Gotify server, the same settings HotLoop core publishes alarms with."},
 		Props: []node.Prop{
 			{Name: "name", Kind: node.PropString, Label: "Name"},
@@ -630,7 +630,7 @@ func (b *discordBot) Receive(context.Context, *engine.Msg, node.Emitter) error {
 
 func registerDiscordBot() {
 	node.MustRegister(node.Descriptor{
-		Type: "hotloop-flow-discord-bot", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
+		Type: "hotloop-flow-discord-bot", PaletteLabel: "Discord bot", Category: node.CategoryConfig, Color: colorStorage, Icon: "bell", IsConfig: true,
 		Compatibility: node.Compatibility{Level: node.CompatOnly, Notes: "HotLoop Flow's own Discord bot, the same bot token HotLoop core's bot uses."},
 		Props: []node.Prop{
 			{Name: "name", Kind: node.PropString, Label: "Name"},

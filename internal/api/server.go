@@ -774,7 +774,14 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		// a login screen with no users behind it is a locked door.
 		// sso is true when the dashboard signed this request in, so the editor
 		// leaves out a Sign out button that would only land on a login form.
-		"auth":      map[string]any{"enabled": cfg.Auth.Enabled, "sso": strings.HasPrefix(requestUser(r), assertionPrefix)},
+		// user is who is signed in, for the top bar: the dashboard's person by the
+		// address they signed in with, a local account by its name, and nobody when
+		// authentication is off.
+		"auth": map[string]any{
+			"enabled": cfg.Auth.Enabled,
+			"sso":     strings.HasPrefix(requestUser(r), assertionPrefix),
+			"user":    strings.TrimPrefix(requestUser(r), assertionPrefix),
+		},
 		"discovery": map[string]any{"enabled": cfg.Discovery.Enabled},
 		"metrics":   map[string]any{"enabled": cfg.Metrics.Enabled, "path": cfg.Metrics.Path},
 		"editor":    map[string]any{"theme": "hotloop"},

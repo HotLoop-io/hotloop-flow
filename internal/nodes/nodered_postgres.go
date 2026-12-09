@@ -32,12 +32,13 @@ func registerNRPostgresConfig() {
 		return node.Prop{Name: name, Kind: node.PropString, Label: label, Default: def, Help: help}
 	}
 	node.MustRegister(node.Descriptor{
-		Type:      "postgreSQLConfig",
-		Category:  node.CategoryConfig,
-		Color:     colorStorage,
-		Icon:      "db",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "postgreSQLConfig",
+		PaletteLabel: "PostgreSQL server",
+		Category:     node.CategoryConfig,
+		Color:        colorStorage,
+		Icon:         "db",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatPartial,
 			Notes: "A PostgreSQL or TimescaleDB connection pool on Flow's own driver. Each setting may be a " +

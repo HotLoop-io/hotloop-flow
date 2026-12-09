@@ -7,11 +7,12 @@
 # VERSION is X.Y.Z without the v. FRESH_LIST_LOCAL is the local manifest list the
 # release just built, and the platforms after it are the ones it holds.
 #
-# X.Y.Z goes out as built. X.Y and X are tags other boxes follow, and a box on
+# X.Y.Z goes out as built. X.Y, X and stable are tags other boxes follow (every box
+# tracks stable, and a release moves it, the way HotLoop core's does), and a box on
 # another architecture pulls whatever they hold: a run that builds only amd64
 # would otherwise replace a list that has an arm64 image with one that has none,
-# and take the image away from every arm64 box that follows the tag. So for X.Y
-# and X, the list that goes out holds the new image for each platform this run
+# and take the image away from every arm64 box that follows the tag. So for X.Y,
+# X and stable, the list that goes out holds the new image for each platform this run
 # built, and for every other platform, the image the tag already points at. A tag
 # that does not exist yet has nothing to keep. When a run builds every platform,
 # nothing is kept and the lists are the new ones, which is the normal case.
@@ -28,7 +29,8 @@ case "$VERSION" in
   *-*) ;;
   *) MINOR="${VERSION%.*}"; MAJOR="${VERSION%%.*}"
      TAGS="$TAGS $MINOR"
-     [ "$MAJOR" = 0 ] || TAGS="$TAGS $MAJOR" ;;
+     [ "$MAJOR" = 0 ] || TAGS="$TAGS $MAJOR"
+     TAGS="$TAGS stable" ;;
 esac
 
 built() { local a; for a in "${BUILT[@]}"; do [ "$a" = "$1" ] && return 0; done; return 1; }

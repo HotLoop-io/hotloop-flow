@@ -75,11 +75,12 @@ type modbusServer struct {
 
 func registerModbusConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-modbus",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "network",
-		IsConfig: true,
+		Type:         "hotloop-flow-modbus",
+		PaletteLabel: "Modbus device",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own Modbus TCP connection. It connects on the first " +

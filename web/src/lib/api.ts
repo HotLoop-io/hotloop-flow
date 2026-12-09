@@ -80,7 +80,8 @@ export interface Settings {
   adminRoot: string;
   runtime: { inboxCapacity: number; overflow: string };
   /** sso: the EmberCORE dashboard signed this request in, so there is nothing to sign out of. */
-  auth: { enabled: boolean; sso?: boolean };
+  /** user: who is signed in (the dashboard person's address, or a local account), empty when there is no login. */
+  auth: { enabled: boolean; sso?: boolean; user?: string };
   discovery: { enabled: boolean };
   metrics: { enabled: boolean; path: string };
 }
@@ -412,7 +413,7 @@ export class Api {
   }
 
   /** The flow test suite this instance keeps, and whether deploys are gated on it. */
-  tests(): Promise<{ tests: string; count: number; file: string; gate: boolean }> {
+  tests(): Promise<{ tests: string; count: number; names?: string[]; file: string; gate: boolean }> {
     return this.get('/tests');
   }
 
@@ -482,6 +483,11 @@ export class Api {
   /** What the last run of a diagram did, event by event, to replay it. A 404 means it has not run. */
   diagramTrace(id: string): Promise<DiagramTrace> {
     return this.get(`/diagrams/${encodeURIComponent(id)}/trace`);
+  }
+
+  /** Presses an Inject node's button: the node sends its message now. It has to be deployed. */
+  inject(nodeId: string): Promise<{ injected: string; msgId: string }> {
+    return this.send('POST', `/inject/${encodeURIComponent(nodeId)}`, {});
   }
 
   /** The flow file with the nodes cut out of a diagram into a sub-diagram. Nothing is saved. */

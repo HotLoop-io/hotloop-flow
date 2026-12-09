@@ -54,11 +54,12 @@ type mcpServerConn struct {
 
 func registerMCPServerConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-mcp-server",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "network",
-		IsConfig: true,
+		Type:         "hotloop-flow-mcp-server",
+		PaletteLabel: "MCP server",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own connection to a Model Context Protocol server over Streamable HTTP. " +

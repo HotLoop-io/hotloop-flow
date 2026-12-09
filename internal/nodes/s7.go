@@ -71,11 +71,12 @@ type s7Server struct {
 
 func registerS7Config() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-s7",
-		Category: node.CategoryConfig,
-		Color:    colorNetwork,
-		Icon:     "network",
-		IsConfig: true,
+		Type:         "hotloop-flow-s7",
+		PaletteLabel: "Siemens S7 controller",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own Siemens S7 connection, over ISO on TCP. It connects on the first " +

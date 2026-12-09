@@ -128,15 +128,25 @@ func TestDashboardSettingsSaysSignedInByTheDashboard(t *testing.T) {
 	ts := newTestServer(t, map[string][]string{"admin": {"*"}}, withAssertion(d.publicKeyFile(t)))
 	_, out := ts.do(t, "GET", "/settings", "", nil, header, d.token(t, "u@example.com", []string{"*"}))
 	var s struct {
-		Auth struct{ SSO bool } `json:"auth"`
+		Auth struct {
+			SSO  bool
+			User string
+		} `json:"auth"`
 	}
 	if err := json.Unmarshal(out, &s); err != nil || !s.Auth.SSO {
 		t.Fatalf("settings.auth.sso = %v (%v) in %s", s.Auth.SSO, err, out)
+	}
+	// The top bar names who is signed in: the address, without the dashboard: prefix the audit trail keeps.
+	if s.Auth.User != "u@example.com" {
+		t.Fatalf("settings.auth.user = %q, want the dashboard person's address, in %s", s.Auth.User, out)
 	}
 	_, out = ts.do(t, "GET", "/settings", ts.mustLogin(t, "admin"), nil)
 	_ = json.Unmarshal(out, &s)
 	if s.Auth.SSO {
 		t.Fatalf("a password sign-in says it came from the dashboard: %s", out)
+	}
+	if s.Auth.User != "admin" {
+		t.Fatalf("settings.auth.user = %q for a password sign-in, want admin, in %s", s.Auth.User, out)
 	}
 }
 

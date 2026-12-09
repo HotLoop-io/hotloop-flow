@@ -959,6 +959,28 @@ export class Graph {
   }
 
   /**
+   * A flow's own settings: its name, a description, whether it runs, and the
+   * variables its nodes can read. One undo step, and nothing is written if nothing
+   * changed.
+   */
+  updateTab(id: string, shape: { label: string; info: string; disabled: boolean; env: { name: string; type: string; value: string }[] }): void {
+    const tab = this.entries.find((e) => e.id === id && e.type === 'tab');
+    if (!tab) return;
+    const env = shape.env.filter((v) => v.name !== '').map((v) => ({ name: v.name, type: v.type, value: v.value }));
+    const was = Array.isArray(tab.env) ? (tab.env as unknown[]) : [];
+    const same = tab.label === shape.label && String(tab.info ?? '') === shape.info && Boolean(tab.disabled) === shape.disabled
+      && JSON.stringify(was.map((v) => ({ ...(v as object) }))) === JSON.stringify(env);
+    if (same) return;
+    this.checkpoint('edit flow');
+    tab.label = shape.label;
+    tab.info = shape.info;
+    tab.disabled = shape.disabled;
+    // A flow with no variables carries no env at all, the way a flow file from Node-RED does.
+    if (env.length > 0) tab.env = env; else delete tab.env;
+    this.touch();
+  }
+
+  /**
    * Deletes a flow and everything on it: its nodes, its groups, and every wire
    * and link that led to them. A runtime with no flow has nowhere to put a
    * node, so the last one stays.

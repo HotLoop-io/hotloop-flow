@@ -51,11 +51,12 @@ type postgresConfig struct {
 
 func registerPostgresConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:     "hotloop-flow-postgres",
-		Category: node.CategoryConfig,
-		Color:    colorStorage,
-		Icon:     "db",
-		IsConfig: true,
+		Type:         "hotloop-flow-postgres",
+		PaletteLabel: "PostgreSQL server",
+		Category:     node.CategoryConfig,
+		Color:        colorStorage,
+		Icon:         "db",
+		IsConfig:     true,
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own PostgreSQL connection. Targets the App Store's " +

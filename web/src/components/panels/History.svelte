@@ -16,7 +16,7 @@
   let { items, current, message, onchanges, onrollback, onrefresh }: Props = $props();
 </script>
 
-<section class="section">
+<section class="section history-section">
   <div class="section-head">
     <h3>{tr('panels.history.history')}</h3>
     <div class="spacer"></div>

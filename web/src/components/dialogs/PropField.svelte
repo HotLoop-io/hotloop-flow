@@ -118,6 +118,8 @@
     <div class="typed-input">
       <select bind:value={model[typeKeyOf(p)]}>
         {#each typesOf(p) as t (t)}<option value={t}>{typeLabel(t)}</option>{/each}
+        <!-- A flow written elsewhere may hold a type this list does not offer. It stays what it is, shown, rather than turning blank. -->
+        {#if model[typeKeyOf(p)] && !typesOf(p).includes(model[typeKeyOf(p)])}<option value={model[typeKeyOf(p)]}>{typeLabel(model[typeKeyOf(p)])}</option>{/if}
       </select>
       <input type="text" placeholder={p.placeholder ?? ''} disabled={model[typeKeyOf(p)] === 'date'} bind:value={model[p.name]} />
     </div>
