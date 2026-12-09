@@ -731,6 +731,12 @@ jobs:
           N=$(grep -c 'embernet.ai/tenant: "acme"' tenant.yaml || true)
           [ "$N" = 7 ] || { echo "::error::expected the tenant label in 7 places, found $N"; exit 1; }
 
+      - name: Bad configurations are refused, good ones render
+        # The very file the tag's Publish Helm Chart job runs (build/chart-refusals.sh), so the two can never
+        # disagree again: the publish copy of this check went stale and failed 2.18.6's chart on something a
+        # pull request never tested.
+        run: build/chart-refusals.sh charts/hotloop-flow
+
       - name: Discovery adds no capabilities
         # Up to 2.0.4 turning discovery on handed the pod NET_RAW and NET_ADMIN
         # for ARP sweeps that were never written: scan only makes TCP

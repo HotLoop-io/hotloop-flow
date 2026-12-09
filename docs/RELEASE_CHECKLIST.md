@@ -246,8 +246,8 @@ The Playwright tests drive the binary that ships, editor embedded. All pass.
 helm lint charts/hotloop-flow
 ```
 
-then the render checks in `ci.yml`'s `chart` job and `helm-publish.yml`'s `lint`
-job, which are the ones a tag runs against the chart: the generated admin
+then `build/chart-refusals.sh`, the one file `ci.yml`'s `chart` job and `helm-publish.yml`'s `lint`
+job both run for what the chart must refuse and must render, then the other render checks in those two jobs, which are the ones a tag runs against the chart: the generated admin
 password matches its hash, an explicit hash is used as given, tenant labels land
 in seven places and only when asked for, discovery adds no capability, a mounted
 Secret is read-only and in the secret scope, the store labels count eight and

@@ -85,15 +85,7 @@ jobs:
         # A guard that does not fire is worse than no guard: it reads as
         # validated. Assert each one actually fails.
         run: |
-          fails() {
-            if helm template t charts/hotloop-flow "$@" >/dev/null 2>&1; then
-              echo "::error::expected this to be rejected: $*"
-              exit 1
-            fi
-          }
-          fails --set network.mode=nonsense
-          fails --set network.mode=macvlan --set network.macvlan.master=eth1
-          fails --set discovery.enabled=true
+          build/chart-refusals.sh charts/hotloop-flow
 
       # The same two checks ci.yml makes of the dashboard's side of the contract. This
       # workflow is what a tag runs, and it ran none of them, so a tag cut from a chart
