@@ -218,29 +218,29 @@ var uiWidgets = []uiSpec{
 func registerUIConfig() {
 	cfg := func(typ, label string, props []node.Prop, notes, help string) {
 		node.MustRegister(node.Descriptor{
-			Type: typ, Category: node.CategoryConfig, Color: colorDashboard, Icon: "dashboard", IsConfig: true,
+			Type: typ, PaletteLabel: label, Category: node.CategoryConfig, Color: colorDashboard, Icon: "dashboard", IsConfig: true,
 			LabelProp: "name", Props: props, Help: help, StandIn: true,
 			Compatibility: node.Compatibility{Level: node.CompatPartial, Notes: notes},
 		}, func(def *node.Definition) (node.Node, error) { return newUIConfig(typ, def) })
 	}
-	cfg("ui_base", "dashboard", []node.Prop{uiStr("name", "Name")},
+	cfg("ui_base", "Glass theme", []node.Prop{uiStr("name", "Name")},
 		"The HotLoop Glass theme: its name (dark or light) and base color are used. Custom fonts, sizes, widget colors and the site title are accepted and not applied.",
 		"The HotLoop Glass theme.")
-	cfg("ui_tab", "tab", []node.Prop{uiStr("name", "Name"), uiStr("icon", "Icon"), uiNum("order", "Order", 0), uiBool("disabled", "Disabled"), uiBool("hidden", "Hidden")},
+	cfg("ui_tab", "Glass tab", []node.Prop{uiStr("name", "Name"), uiStr("icon", "Icon"), uiNum("order", "Order", 0), uiBool("disabled", "Disabled"), uiBool("hidden", "Hidden")},
 		"A page of HotLoop Glass, in the menu by its order. The icon is accepted and not drawn. A disabled or hidden tab is left out.",
 		"A tab of HotLoop Glass.")
-	cfg("ui_group", "group", []node.Prop{uiStr("name", "Name"), {Name: "tab", Kind: node.PropConfigRef, Label: "Tab", ConfigType: "ui_tab", Required: true},
+	cfg("ui_group", "Glass group", []node.Prop{uiStr("name", "Name"), {Name: "tab", Kind: node.PropConfigRef, Label: "Tab", ConfigType: "ui_tab", Required: true},
 		uiNum("order", "Order", 0), uiBool("disp", "Show the name"), uiNum("width", "Width", 6), uiBool("collapse", "Collapsible")},
 		"A card on a tab, width columns wide, in the tab's order. Its widgets are laid out in a grid of that many columns.",
 		"A group of widgets on a tab.")
-	cfg("ui_link", "link", []node.Prop{uiStr("name", "Name"), uiStr("link", "Link"), uiStr("icon", "Icon"), uiSelect("target", "Open in", "thistab", "thistab", "newtab"), uiNum("order", "Order", 0)},
+	cfg("ui_link", "Glass link", []node.Prop{uiStr("name", "Name"), uiStr("link", "Link"), uiStr("icon", "Icon"), uiSelect("target", "Open in", "thistab", "thistab", "newtab"), uiNum("order", "Order", 0)},
 		"A menu entry that opens another address, http or https only. The icon is accepted and not drawn.",
 		"A link in the Glass menu.")
 	// Dashboard 2 is a different dashboard, and its nodes are accepted so a flow that carries them loads.
 	for _, t := range []string{"ui-base", "ui-theme", "ui-page", "ui-group"} {
 		typ := t
 		node.MustRegister(node.Descriptor{
-			Type: typ, Category: node.CategoryConfig, Color: colorDashboard, Icon: "dashboard", IsConfig: true,
+			Type: typ, PaletteLabel: "Dashboard 2 " + strings.TrimPrefix(typ, "ui-"), Category: node.CategoryConfig, Color: colorDashboard, Icon: "dashboard", IsConfig: true,
 			LabelProp: "name", Props: []node.Prop{uiStr("name", "Name")},
 			Help: "A Dashboard 2 configuration node, kept so the flow loads. Nothing draws it.",
 			Compatibility: node.Compatibility{Level: node.CompatPartial,

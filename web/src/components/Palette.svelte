@@ -61,9 +61,11 @@
     const f = filter.toLowerCase();
     // Plain copies, made fresh each time: the nodes are edited in place, and a
     // list drawn from the node itself would never see a rename.
+    // What a person calls a kind of configuration node is its label, not the package name it is stored under.
+    const kind = (type: string) => byType.get(type)?.paletteLabel ?? type;
     return graph.configNodes()
-      .filter((c) => !f || `${c.type} ${String(c.name ?? '')}`.toLowerCase().includes(f))
-      .map((c) => ({ entry: c, id: c.id, type: c.type, name: String(c.name || c.type) }));
+      .filter((c) => !f || `${c.type} ${kind(c.type)} ${String(c.name ?? '')}`.toLowerCase().includes(f))
+      .map((c) => ({ entry: c, id: c.id, type: c.type, kind: kind(c.type), name: String(c.name || kind(c.type)) }));
   });
 </script>
 
@@ -100,7 +102,7 @@
         <div class="palette-item palette-config" role="button" tabindex="-1" title={tr('palette.doubleclick_to_edit')} data-test="config-node" data-config-id={c.id} ondblclick={() => oneditconfig(c.entry)}>
           <span class="swatch" style:background={byType.get(c.type)?.color ?? 'var(--hl-ink-soft)'}></span>
           <span class="palette-config-name">{c.name}</span>
-          <span class="palette-config-type-name">{c.type}</span>
+          <span class="palette-config-type-name">{c.kind}</span>
           <button class="ghost icon" type="button" title={tr('palette.delete')} aria-label={tr('palette.delete')} data-test="config-delete" onclick={(ev) => { ev.stopPropagation(); ondeleteconfig(c.entry); }}><Icon name="x" size={12} /></button>
         </div>
       {/each}

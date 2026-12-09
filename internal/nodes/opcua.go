@@ -113,12 +113,13 @@ var opcuaPolicies = []string{"Basic256Sha256", "Aes128_Sha256_RsaOaep"}
 
 func registerOPCUAConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:      "hotloop-flow-opcua",
-		Category:  node.CategoryConfig,
-		Color:     colorNetwork,
-		Icon:      "network",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "hotloop-flow-opcua",
+		PaletteLabel: "OPC UA server",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own OPC UA connection. It connects on first use, notices when the " +

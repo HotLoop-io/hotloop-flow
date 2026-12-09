@@ -77,12 +77,18 @@ func (s *Server) handleGetTests(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	count := 0
+	names := []string{}
 	if suite, err := flowtest.Parse(data); err == nil {
 		count = len(suite.Tests)
+		for _, c := range suite.Tests {
+			names = append(names, c.Name)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"tests": string(data),
 		"count": count,
+		// names lists the tests, so the editor can show what is in the suite before anything is run.
+		"names": names,
 		"file":  s.deps.Tests.Name(),
 		"gate":  s.deps.Tests.Gate(),
 	})

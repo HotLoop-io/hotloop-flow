@@ -59,12 +59,13 @@ type tlsConfigNode struct {
 
 func registerTLSConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:      "tls-config",
-		Category:  node.CategoryConfig,
-		Color:     colorNetwork,
-		Icon:      "lock",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "tls-config",
+		PaletteLabel: "TLS settings",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "lock",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatDivergent,
 			Notes: "Certificate, key and CA from files, from environment variables, " +

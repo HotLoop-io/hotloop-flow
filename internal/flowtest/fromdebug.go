@@ -106,11 +106,13 @@ func describeShown(shown map[string]any) string {
 	return "the message"
 }
 
+// nodeName is what a person calls a node: the name they gave it, or its type. Never its id, which is sixteen
+// characters of nothing in a test's name and in the line that tells them why a test could not be made.
 func nodeName(n *engine.Node) string {
 	if n.Name != "" {
 		return n.Name
 	}
-	return n.Type + " " + n.ID
+	return n.Type
 }
 
 func withoutID(data map[string]any) map[string]any {

@@ -5,6 +5,8 @@
   import type { DiagramProblem } from '../lib/api';
 
   interface Props {
+    /** The diagram is deployed and the runtime has described it: there is something to run. */
+    canRun: boolean;
     runState: string;
     error: string;
     problems: DiagramProblem[];
@@ -38,7 +40,7 @@
     onreplaystop: () => void;
     onreplayspeed: (ms: number) => void;
   }
-  let { runState, error, problems, warnings, highlight, waiting, hasSelection, canExpand, expandedSelected, breakOnSelection, panelHref, nodeName, onrun, onstop, onhighlight, onpause, onresume, onstep, onbreak, onsub, onexpand, onproblem, replaying, replayIndex, replayTotal, replaySpeed, canReplay, onreplay, onreplaystop, onreplayspeed }: Props = $props();
+  let { canRun, runState, error, problems, warnings, highlight, waiting, hasSelection, canExpand, expandedSelected, breakOnSelection, panelHref, nodeName, onrun, onstop, onhighlight, onpause, onresume, onstep, onbreak, onsub, onexpand, onproblem, replaying, replayIndex, replayTotal, replaySpeed, canReplay, onreplay, onreplaystop, onreplayspeed }: Props = $props();
 
   const running = $derived(runState === 'running' || runState === 'paused');
   let listOpen = $state(false);
@@ -47,7 +49,7 @@
 
 <div class="diagram-bar" data-test="diagram-bar">
   <span class="bar-tag mono" title={tr('diagrambar.this_tab_is_a_flowlab')}>{tr('diagrambar.flowlab')}</span>
-  <button class="primary" data-test="diagram-run" disabled={running || problems.length > 0} onclick={onrun}>{tr('diagrambar.run')}</button>
+  <button class="primary" data-test="diagram-run" disabled={running || problems.length > 0 || !canRun} onclick={onrun}>{tr('diagrambar.run')}</button>
   <button class="ghost" data-test="diagram-stop" disabled={!running} onclick={onstop}>{tr('diagrambar.stop')}</button>
   <span class="sep"></span>
   <label class="check"><input type="checkbox" data-test="diagram-highlight" checked={highlight} onchange={(e) => onhighlight((e.currentTarget as HTMLInputElement).checked)} /> {tr('diagrambar.highlight_execution')}</label>

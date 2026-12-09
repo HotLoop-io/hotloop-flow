@@ -108,7 +108,27 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .brand .version { font-size: var(--hl-fs-2xs); font-weight: 600; letter-spacing: 0; color: var(--hl-ink-soft); background: var(--hl-sunken); border-radius: var(--hl-r-pill); padding: 1px 8px; }
 .conn { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: var(--hl-s3); color: var(--hl-ink-soft); }
 .sep { width: 1px; align-self: stretch; margin: 4px var(--hl-s1); background: var(--hl-border); }
-.no-auth { border: 1px solid var(--hl-warn); background: var(--hl-warn-tint); color: var(--hl-warn-text); border-radius: var(--hl-r-pill); padding: 1px 10px; }
+/* Who is signed in, and the badge that stands in for them when nobody is. Both are one line in the bar's own
+   type: no wrapping into a second line, however long the address or the language. */
+.topbar .who, .topbar .no-auth {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 260px; white-space: nowrap;
+  font-size: var(--hl-fs-xs); font-weight: 600; line-height: 1.4; padding: 3px 10px; border-radius: var(--hl-r-pill);
+}
+.topbar .who { color: var(--hl-ink); background: var(--hl-sunken); border: 1px solid var(--hl-border); }
+.topbar .who-name { overflow: hidden; text-overflow: ellipsis; }
+.topbar .no-auth { color: var(--hl-ink); background: var(--hl-warn-tint); border: 1px solid var(--hl-warn); }
+.topbar .no-auth::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--hl-warn); flex: none; }
+.brand span:not(.version) { white-space: nowrap; }
+.lang-menu { position: relative; display: inline-flex; }
+.lang-button .lang-code { font-size: var(--hl-fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--hl-ls-label); }
+.lang-button { min-width: 32px; width: auto; }
+.lang-list {
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; margin: 0; padding: 4px; list-style: none; min-width: 180px;
+  max-height: min(70vh, 420px); overflow: auto; background: var(--hl-card); border: 1px solid var(--hl-border);
+  border-radius: var(--hl-r-card); box-shadow: var(--hl-sh-2);
+}
+.lang-list button { width: 100%; justify-content: flex-start; font-weight: 500; }
+.lang-list button.current { color: var(--hl-link); font-weight: 700; }
 .topbar > .primary { margin-inline-start: var(--hl-s2); min-width: 84px; justify-content: center; }
 
 .tabbar {
@@ -121,6 +141,7 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 }
 .tab:hover { color: var(--hl-ink); background: var(--hl-sunken); border-color: transparent; }
 .tab.active { color: var(--hl-ink); box-shadow: inset 0 -2px 0 var(--hl-orange); background: transparent; }
+.tab.disabled { opacity: .55; font-style: italic; }
 .tab-add { color: var(--hl-link); gap: 4px; }
 .tab-subflow::before { content: ''; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 2px; background: var(--pip, #DDAA99); }
 .tab.has-diff::after { content: ''; width: 6px; height: 6px; margin-inline-start: 6px; border-radius: 50%; background: var(--hl-warn); }
@@ -262,6 +283,11 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .test-badge.fail circle { fill: var(--hl-danger); }
 .test-badge text { fill: var(--hl-on-accent); font-size: 11px; font-weight: 800; pointer-events: none; }
 
+.zoom-bar {
+  position: absolute; inset-inline-end: var(--hl-s3); bottom: var(--hl-s3); z-index: 6; display: flex; align-items: center; gap: 2px; padding: 2px;
+  background: var(--hl-card); border: 1px solid var(--hl-border); border-radius: var(--hl-r-card); box-shadow: var(--hl-sh-2);
+}
+.zoom-bar .zoom-percent { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
 .failover-banner { position: absolute; top: 0; left: 0; right: 0; z-index: 7; padding: var(--hl-s2) var(--hl-s4); background: var(--hl-warn-tint, #fdf0d5); color: var(--hl-ink); border-bottom: 1px solid var(--hl-border); font-weight: 600; text-align: center; }
 .toast {
   position: absolute; left: 50%; bottom: var(--hl-s4); transform: translateX(-50%); z-index: 6; max-width: calc(100% - 32px);
@@ -289,11 +315,18 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .hit-snippet { color: var(--hl-ink-faint); }
 
 /* ── Rail: review, trace, history, tests ───────────────────────────────── */
-.rail { grid-area: rail; background: var(--hl-card); border-inline-start: 1px solid var(--hl-border); overflow: auto; display: flex; flex-direction: column; min-height: 0; }
-.section { flex: none; border-bottom: 1px solid var(--hl-border); display: flex; flex-direction: column; }
+/* One scrollbar at a time, never one inside another. The panels share the rail's height, each keeps enough room
+   to be read, and a panel with more in it than its share scrolls its own body. The rail itself scrolls only when
+   the window is too short for even that, and then the panels do not. A rail that scrolled while its history list
+   also scrolled put two scrollbars side by side at the right edge of the editor. */
+.rail { grid-area: rail; background: var(--hl-card); border-inline-start: 1px solid var(--hl-border); overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
+.section { flex: 0 1 auto; min-height: 104px; border-bottom: 1px solid var(--hl-border); display: flex; flex-direction: column; overflow: hidden; }
+/* The history takes what the others leave and gives up room first, since it is the longest list. */
+.section.history-section { flex: 1 1 auto; flex-shrink: 3; min-height: 168px; }
+.section-head { flex: none; }
 .section-head { display: flex; align-items: center; gap: var(--hl-s2); padding: var(--hl-s3) var(--hl-s4) var(--hl-s2); }
-.section-body { padding: 0 var(--hl-s4) var(--hl-s3); }
-.history { display: flex; flex-direction: column; gap: var(--hl-s2); max-height: 280px; overflow-y: auto; }
+.section-body { padding: 0 var(--hl-s4) var(--hl-s3); min-height: 0; overflow-y: auto; }
+.history { display: flex; flex-direction: column; gap: var(--hl-s2); }
 .history-item { border: 1px solid var(--hl-border); border-radius: var(--hl-r-sm); padding: var(--hl-s2) var(--hl-s3); background: var(--hl-card); }
 .history-item.current { border-color: var(--hl-ok); background: var(--hl-ok-tint); }
 .history-item .meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--hl-s2); }
@@ -306,7 +339,8 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .kind.rollback { color: var(--hl-warn-text); }
 .kind.baseline { color: var(--hl-info-text); }
 
-.review { border-inline-start: 4px solid var(--hl-link); background: var(--hl-orange-tint); }
+.review { flex: 0 1 auto; min-height: 0; overflow-y: auto; border-inline-start: 4px solid var(--hl-link); background: var(--hl-orange-tint); }
+.review .section-body { overflow: visible; }
 .review .section-body { display: flex; flex-direction: column; gap: var(--hl-s2); }
 .review-summary { font-weight: 600; }
 .review textarea { min-height: 64px; background: var(--hl-card); font-family: var(--hl-font); font-size: var(--hl-fs-sm); }
@@ -316,12 +350,13 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .diff-text .del { color: var(--hl-danger-text); }
 .diff-text .chg { color: var(--hl-warn-text); }
 
-.tests { display: flex; flex-direction: column; gap: var(--hl-s2); max-height: 320px; overflow-y: auto; }
+.tests { display: flex; flex-direction: column; gap: var(--hl-s2); }
 .test-summary { font-size: var(--hl-fs-xs); font-weight: 700; padding: var(--hl-s2) var(--hl-s3); border-radius: var(--hl-r-sm); }
 .test-summary.pass { background: var(--hl-ok-tint); color: var(--hl-ok-text); }
 .test-summary.fail { background: var(--hl-danger-tint); color: var(--hl-danger-text); }
 .test-result { padding: var(--hl-s2) var(--hl-s3); border: 1px solid var(--hl-border); border-inline-start: 4px solid var(--hl-ok); border-radius: var(--hl-r-sm); background: var(--hl-sunken); font-size: var(--hl-fs-xs); }
 .test-result.fail { border-inline-start-color: var(--hl-danger); }
+.test-result.listed { border-inline-start-color: var(--hl-line-strong); }
 .test-result.error { border-inline-start-color: var(--hl-warn); }
 .test-result .meta { display: flex; gap: var(--hl-s2); align-items: baseline; }
 .test-result .name { word-break: break-word; }
@@ -333,7 +368,7 @@ kbd { font: 600 var(--hl-fs-2xs)/1 var(--hl-font-mono); color: var(--hl-ink-soft
 .test-problem.pickable:hover { border-color: var(--hl-line-strong); }
 textarea.test-yaml { width: 100%; min-width: min(560px, 70vw); }
 
-.trace { display: flex; flex-direction: column; gap: var(--hl-s2); max-height: 420px; overflow-y: auto; }
+.trace { display: flex; flex-direction: column; gap: var(--hl-s2); }
 .trace-head { font-weight: 600; }
 .trace .actions { display: flex; gap: var(--hl-s1); flex-wrap: wrap; }
 .trace-hop { border-inline-start: 3px solid var(--hl-border); padding: 4px var(--hl-s3); cursor: pointer; background: var(--hl-sunken); border-start-end-radius: var(--hl-r-sm); border-end-end-radius: var(--hl-r-sm); }
@@ -356,10 +391,10 @@ textarea.test-yaml { width: 100%; min-width: min(560px, 70vw); }
 .topic-filter { display: flex; gap: var(--hl-s3); }
 .topic-filter label { display: inline-flex; gap: 5px; align-items: center; color: var(--hl-ink-soft); font-size: var(--hl-fs-xs); }
 .filter-count { margin-inline-start: auto; color: var(--hl-ink-soft); }
-.log { flex: 1; overflow: auto; border-top: 1px solid var(--hl-border); background: var(--hl-sunken); }
+.log { flex: 1; overflow: auto; border-top: 1px solid var(--hl-border); background: var(--hl-card); }
 .log .empty { padding: var(--hl-s3) var(--hl-s4); }
 .log-line { position: relative; display: grid; grid-template-columns: 82px 52px 104px minmax(0, 1fr); gap: var(--hl-s3); align-items: baseline; padding: 4px var(--hl-s4); border-bottom: 1px solid var(--hl-border); }
-.log-line:hover { background: var(--hl-card); }
+.log-line:hover { background: var(--hl-sunken); }
 .log-time { color: var(--hl-ink-faint); font-family: var(--hl-font-mono); font-size: var(--hl-fs-2xs); }
 .log-topic { justify-self: start; font-size: var(--hl-fs-2xs); font-weight: 600; padding: 0 7px; border-radius: var(--hl-r-pill); background: var(--hl-info-tint); color: var(--hl-info-text); }
 .log-topic.error { background: var(--hl-danger-tint); color: var(--hl-danger-text); }
@@ -397,6 +432,7 @@ td.err.some { color: var(--hl-danger-text); font-weight: 700; }
 .dialog-head .sub { color: var(--hl-ink-soft); font-family: var(--hl-font-mono); font-size: var(--hl-fs-2xs); }
 .dialog-body { padding: var(--hl-s4) var(--hl-s5); overflow: auto; flex: 1; display: grid; gap: var(--hl-s4); align-content: start; }
 .dialog-body > p { margin: 0; }
+.notice-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; }
 .dialog-foot { display: flex; align-items: center; gap: var(--hl-s2); padding: var(--hl-s3) var(--hl-s5); border-top: 1px solid var(--hl-border); background: var(--hl-bg); }
 .dialog-foot .hint { color: var(--hl-ink-faint); font-size: var(--hl-fs-2xs); margin-inline-end: auto; }
 .dialog-error { flex: 1; color: var(--hl-danger-text); font-weight: 600; }
@@ -488,6 +524,10 @@ details[open] > summary::before { transform: rotate(90deg); }
 .diagram-error { position: absolute; top: 52px; left: 8px; right: 8px; z-index: 5; padding: 6px 10px; border-radius: 8px; background: var(--hl-danger-tint); color: var(--hl-danger-text); border: 1px solid var(--hl-danger); font-size: var(--hl-fs-xs); }
 .diagram-problems { position: absolute; top: 52px; inset-inline-end: 8px; z-index: 6; margin: 0; padding: 6px; list-style: none; max-width: 420px; background: var(--hl-card); border: 1px solid var(--hl-border); border-radius: 10px; }
 .diagram-problems button { text-align: start; white-space: normal; }
+.node-fire circle { fill: var(--hl-card); stroke: var(--hl-line-strong); stroke-width: 1; cursor: pointer; }
+.node-fire path { fill: var(--hl-ink); stroke: none; pointer-events: none; }
+.node-fire:hover circle { stroke: var(--hl-orange); }
+.node-fire:hover path { fill: var(--hl-orange); }
 .node-expand rect { fill: var(--hl-card); stroke: var(--hl-line-strong); stroke-width: 1; cursor: pointer; }
 .node-expand path { stroke: var(--hl-ink); stroke-width: 1.6; stroke-linecap: round; fill: none; pointer-events: none; }
 .node-expand:hover rect { stroke: var(--hl-orange); }

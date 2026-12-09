@@ -41,6 +41,27 @@ func TestADebugMessageBecomesATestThatPasses(t *testing.T) {
 	}
 }
 
+// TestATestNamesAnUnnamedNodeByItsTypeNotItsID: a Debug and an Inject nobody named are "debug" and "inject" in
+// the test's name, the way the canvas draws them, and never sixteen characters of node id.
+func TestATestNamesAnUnnamedNodeByItsTypeNotItsID(t *testing.T) {
+	flows := `[
+  {"id":"t1","type":"tab","label":"Flow 1"},
+  {"id":"9f3ac2d41b7e6a05","type":"inject","z":"t1","props":[{"p":"payload","v":"7","vt":"num"}],"x":100,"y":100,"wires":[["c0ffee1234abcdef"]]},
+  {"id":"c0ffee1234abcdef","type":"debug","z":"t1","complete":"payload","x":300,"y":100,"wires":[]}
+]`
+	captured := []runtime.Captured{
+		{NodeID: "9f3ac2d41b7e6a05", Port: 0, MsgID: "m1", Data: map[string]any{"_msgid": "m1", "payload": 7.0}},
+		{NodeID: "c0ffee1234abcdef", Port: -1, MsgID: "m1", Data: map[string]any{"_msgid": "m1", "payload": 7.0}},
+	}
+	c, err := flowtest.FromDebug([]byte(flows), "c0ffee1234abcdef", captured)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Name != "debug gets 7 from inject" {
+		t.Errorf("name %q, want the types and no ids", c.Name)
+	}
+}
+
 func TestADebugMessageThatCantBeATest(t *testing.T) {
 	in := runtime.Captured{NodeID: "reading", Port: 0, MsgID: "m1", Data: map[string]any{"payload": 1.0}}
 	out := runtime.Captured{NodeID: "fine", Port: -1, MsgID: "m1", Data: map[string]any{"payload": 1.0}}

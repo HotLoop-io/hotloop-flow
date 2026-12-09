@@ -94,7 +94,7 @@ func (k *kafkaConn) Close(context.Context, bool) error {
 
 func registerKafka() {
 	node.MustRegister(node.Descriptor{
-		Type: "hotloop-flow-kafka", Category: node.CategoryConfig, Color: colorStorage, Icon: "db", IsConfig: true,
+		Type: "hotloop-flow-kafka", PaletteLabel: "Kafka cluster", Category: node.CategoryConfig, Color: colorStorage, Icon: "db", IsConfig: true,
 		Compatibility: node.Compatibility{Level: node.CompatOnly, Notes: "HotLoop Flow's own Kafka connection, the same settings HotLoop core's Kafka output uses."},
 		Props: []node.Prop{
 			{Name: "name", Kind: node.PropString, Label: "Name"},

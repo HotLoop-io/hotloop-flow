@@ -63,6 +63,10 @@ export interface CanvasCallbacks {
   onEditWire?: (wire: { from: FlowEntry; port: number; to: FlowEntry }) => void;
   /** A sub-diagram was opened or closed in place. */
   onViewChange?: () => void;
+  /** The button on a node such as Inject was pressed. */
+  onFireNode?: (entry: FlowEntry) => void;
+  /** The zoom changed: how close the view is, as a percent of the size nodes are drawn at. */
+  onZoom?: (percent: number) => void;
 }
 
 export interface CanvasOptions {
@@ -170,8 +174,9 @@ export class Canvas {
 
   private applyView(): void {
     this.svg.setAttribute('viewBox', `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`);
-    this.svg.setAttribute('data-zoom', String(Math.round(100 / this.scale)));
+    this.svg.setAttribute('data-zoom', String(this.zoomPercent()));
     this.renderGrid();
+    this.cb.onZoom?.(this.zoomPercent());
   }
 
   /** Converts a client point to canvas coordinates. */
@@ -181,6 +186,34 @@ export class Canvas {
       x: this.view.x + ((clientX - rect.left) / rect.width) * this.view.w,
       y: this.view.y + ((clientY - rect.top) / rect.height) * this.view.h,
     };
+  }
+
+  /** How close the view is, in percent of the size nodes are drawn at. */
+  zoomPercent(): number {
+    return Math.round(100 / this.scale);
+  }
+
+  /** Zooms about the middle of what is in view, by a factor above 1 to come closer. */
+  zoomBy(factor: number): void {
+    this.zoomAbout({ x: this.view.x + this.view.w / 2, y: this.view.y + this.view.h / 2 }, 1 / factor);
+  }
+
+  /** Goes to a zoom in percent, about the middle of what is in view. */
+  zoomTo(percent: number): void {
+    this.zoomAbout({ x: this.view.x + this.view.w / 2, y: this.view.y + this.view.h / 2 }, (100 / percent) / this.scale);
+  }
+
+  /** Scales the visible extent by `applied` (below 1 comes closer), keeping the point under `at` where it is. */
+  private zoomAbout(at: Point, applied: number): void {
+    // From 5 percent to 400 percent of the size the nodes are drawn at.
+    const px = this.svg.getBoundingClientRect().width || 1;
+    const nextW = clamp(this.view.w * applied, px / ZOOM_MAX, px / ZOOM_MIN);
+    const k = nextW / this.view.w;
+    this.view.x = at.x - (at.x - this.view.x) * k;
+    this.view.y = at.y - (at.y - this.view.y) * k;
+    this.view.w = nextW;
+    this.view.h *= k;
+    this.applyView();
   }
 
   private get scale(): number {
@@ -254,6 +287,14 @@ export class Canvas {
         return;
       }
       this.lastPress = { id: key, at: now };
+    }
+
+    // The button on an Inject node. Like the boxes below, a press on it is only that.
+    const fireEl = target.closest('[data-fire]');
+    if (fireEl) {
+      const entry = this.graph.byId(fireEl.getAttribute('data-fire')!);
+      if (entry && !this.readOnly) this.cb.onFireNode?.(entry);
+      return;
     }
 
     // The small boxes that open a sub-diagram in place and close it again. A press
@@ -489,21 +530,15 @@ export class Canvas {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
-
+    // A mouse wheel sends a notch of about 100 at a time. A trackpad pinch, which a browser
+    // reports as a wheel with Ctrl held, sends many events of a few each, so it needs a
+    // larger step per unit or it would hardly move. Either way the zoom follows how far the
+    // wheel went, not how many events it took to get there.
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const step = clamp(e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.00115), -1, 1);
     // Zoom about the cursor rather than the origin, so the thing under the
     // pointer stays under the pointer.
-    const at = this.toCanvas(e.clientX, e.clientY);
-    // From 5 percent to 400 percent of the size the nodes are drawn at.
-    const px = this.svg.getBoundingClientRect().width || 1;
-    const nextW = clamp(this.view.w * factor, px / ZOOM_MAX, px / ZOOM_MIN);
-    const applied = nextW / this.view.w;
-
-    this.view.x = at.x - (at.x - this.view.x) * applied;
-    this.view.y = at.y - (at.y - this.view.y) * applied;
-    this.view.w = nextW;
-    this.view.h *= applied;
-    this.applyView();
+    this.zoomAbout(this.toCanvas(e.clientX, e.clientY), Math.exp(step));
   }
 
   private onKeyDown(e: KeyboardEvent): void {
@@ -808,7 +843,10 @@ export class Canvas {
     this.layout();
     const nodes = this.graph.visibleNodes(this.graph.activeTab);
     if (nodes.length === 0) {
-      this.view = { x: -100, y: -100, w: 1200, h: 800 };
+      // Nothing to fit: the size nodes are drawn at, starting near the top left where the first one goes.
+      const r = this.svg.getBoundingClientRect();
+      const w = r.width > 0 ? r.width : 1200;
+      this.view = { x: -100, y: -100, w, h: w * (r.width > 0 ? r.height / r.width : 800 / 1200) };
       this.applyView();
       return;
     }
@@ -838,8 +876,11 @@ export class Canvas {
     // As wide as the nodes need, and wide enough that they are not too tall for the
     // canvas either, with the shape of the canvas, so what is drawn is where the
     // pointer says it is.
-    const w = Math.max(maxX - minX, 400, (maxY - minY) / (aspect || 1));
-    this.view = { x: minX, y: minY, w, h: w * aspect };
+    // Never closer than the size nodes are drawn at. A flow of a node or two fills the view
+    // only if it is blown up past that, which is how a new flow opened far too close.
+    const w = Math.max(maxX - minX, rect.width || 0, 400, (maxY - minY) / (aspect || 1));
+    const h = w * aspect;
+    this.view = { x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - h / 2, w, h };
     this.applyView();
   }
 
@@ -1270,6 +1311,27 @@ export class Canvas {
       c.setAttribute('data-port', String(i));
       c.setAttribute('data-node', n.id);
       g.append(c);
+    }
+
+    // An Inject node wears a button at its left edge that sends its message now,
+    // the way the button on Node-RED's own Inject does. Not on a deployment from the
+    // history, which is looked at and not run.
+    if (!this.readOnly && d?.type === 'inject' && d.hasButton && !n.d) {
+      const fire = document.createElementNS(SVG_NS, 'g');
+      fire.setAttribute('class', 'node-fire');
+      fire.setAttribute('data-fire', n.id);
+      fire.setAttribute('role', 'button');
+      fire.setAttribute('aria-label', tr('canvas.fire_node', { name: this.graph.label(n) }));
+      const disc = document.createElementNS(SVG_NS, 'circle');
+      disc.setAttribute('cx', String(x0 - 15));
+      disc.setAttribute('cy', String(y));
+      disc.setAttribute('r', '10');
+      const tri = document.createElementNS(SVG_NS, 'path');
+      tri.setAttribute('d', `M${x0 - 18} ${y - 5}L${x0 - 11} ${y}L${x0 - 18} ${y + 5}Z`);
+      const tip = document.createElementNS(SVG_NS, 'title');
+      tip.textContent = tr('canvas.fire_node_title');
+      fire.append(disc, tri, tip);
+      g.append(fire);
     }
 
     // A sub-diagram with a body to open wears a small box at its corner that opens

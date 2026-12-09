@@ -118,7 +118,13 @@ func registerInject() {
 			{Name: "onceDelay", Kind: node.PropString, Label: "Startup delay (seconds)", Default: "0.1"},
 			{Name: "props", Kind: node.PropList, Label: "Properties", Fields: []node.Prop{
 				{Name: "p", Kind: node.PropString, Label: "Property", Default: "payload"},
-				{Name: "v", Kind: node.PropTypedInput, Label: "Value", TypeProp: "vt"},
+				// What an Inject can set a property to: a timestamp first, which is the
+				// default for a new row as it is in Node-RED, then literals and
+				// expressions. A message property is left out, because the message an
+				// Inject sends is new and has nothing to read from.
+				{Name: "v", Kind: node.PropTypedInput, Label: "Value", TypeProp: "vt",
+					TypedInputTypes: []string{node.TypeDate, node.TypeStr, node.TypeNum, node.TypeBool, node.TypeJSON,
+						node.TypeBin, node.TypeJSONata, node.TypeFlow, node.TypeGlobal, node.TypeEnv}},
 			}},
 		},
 		Help: "Emits a message, either manually from the button, at a repeating " +

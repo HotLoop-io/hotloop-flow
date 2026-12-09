@@ -169,6 +169,8 @@ export interface ImportOptions {
   at?: Point;
   /** Put everything on a flow of its own, named this, instead of on `scope`. */
   intoNewFlow?: string;
+  /** Keep loose nodes off the nodes already on the flow: below them when where they were asked to go is taken. Import does; a paste lands where the pointer is. */
+  avoidExisting?: boolean;
 }
 
 export interface ImportResult {
@@ -184,6 +186,8 @@ export interface ImportResult {
   unknown: string[];
   /** The flow or subflow to show afterwards. */
   show: string;
+  /** The nodes were put below what is on the canvas because where they were asked to go was taken. */
+  moved: boolean;
 }
 
 /**
@@ -234,6 +238,13 @@ export function importEntries(graph: Graph, entries: FlowEntry[], opts: ImportOp
     if (box && opts.at) { dx = opts.at.x - box.minX; dy = opts.at.y - box.minY; }
   } else {
     dx = 0; dy = 0;
+  }
+  // Loose nodes never land on top of the ones already on the canvas: if where they were asked to go is
+  // taken, they go just below what is there.
+  let moved = false;
+  if (opts.avoidExisting && !hasTabs && !createdTab) {
+    const down = clearOfExisting(graph, fresh, landing, dx, dy);
+    if (down > 0) { dy += down; moved = true; }
   }
 
   // An instance whose template is in the same paste is not unknown, it just
@@ -334,7 +345,35 @@ export function importEntries(graph: Graph, entries: FlowEntry[], opts: ImportOp
   graph.insert(out, 'import');
 
   const show = out.find((e) => e.type === 'tab')?.id ?? landing;
-  return { added, nodes, groups, flows, subflows, reused, unknown: [...unknown].sort(), show };
+  return { added, nodes, groups, flows, subflows, reused, unknown: [...unknown].sort(), show, moved };
+}
+
+/** The room a node takes, with a margin so two never touch. */
+const MARGIN = 12;
+function roomOf(e: FlowEntry, height: number): { l: number; r: number; t: number; b: number } | null {
+  if (e.x === undefined || e.y === undefined) return null;
+  const x = Number(e.x), y = Number(e.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { l: x - NODE_WIDTH / 2 - MARGIN, r: x + NODE_WIDTH / 2 + MARGIN, t: y - height / 2 - MARGIN, b: y + height / 2 + MARGIN };
+}
+
+/**
+ * How far down to move nodes about to land at (dx, dy) so they are clear of the nodes already on the flow
+ * they land on, or 0 when they already are. Below everything there, with a gap, so they are all in one place.
+ */
+function clearOfExisting(graph: Graph, fresh: FlowEntry[], landing: string, dx: number, dy: number): number {
+  const there = graph.nodesOn(landing).map((e) => roomOf(e, graph.nodeHeight(e))).filter((r) => r !== null);
+  if (there.length === 0) return 0;
+  const coming = fresh
+    .filter((e) => e.type !== 'tab' && e.type !== 'subflow' && e.type !== 'group' && !graph.isConfig(e))
+    .map((e) => roomOf({ ...e, x: Number(e.x) + dx, y: Number(e.y) + dy }, NODE_HEIGHT))
+    .filter((r) => r !== null);
+  if (coming.length === 0) return 0;
+  const hit = coming.some((c) => there.some((t) => c.l < t.r && c.r > t.l && c.t < t.b && c.b > t.t));
+  if (!hit) return 0;
+  const lowest = Math.max(...there.map((t) => t.b));
+  const top = Math.min(...coming.map((c) => c.t));
+  return Math.max(0, lowest + 2 * MARGIN - top);
 }
 
 function boundsOf(entries: FlowEntry[]): { minX: number; minY: number } | null {

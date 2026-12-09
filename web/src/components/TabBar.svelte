@@ -5,7 +5,7 @@
   import Icon from './Icon.svelte';
 
   interface Props {
-    flows: { id: string; label: string }[];
+    flows: { id: string; label: string; disabled: boolean }[];
     subflows: { id: string; label: string; color: string }[];
     active: string;
     /** Tabs with something changed on them, in a review or a deployment on show. */
@@ -31,7 +31,7 @@
 
 <div class="tabbar">
   {#each flows as t (t.id)}
-    <button class="tab" class:active={t.id === active} class:has-diff={changed.has(t.id)} data-test="tab-flow" data-scope={t.id} onclick={() => onpick(t.id)} ondblclick={() => onedit(t.id)}>{t.label}</button>
+    <button class="tab" class:active={t.id === active} class:has-diff={changed.has(t.id)} class:disabled={t.disabled} title={t.disabled ? tr('tabbar.flow_disabled') : undefined} data-test="tab-flow" data-scope={t.id} onclick={() => onpick(t.id)} ondblclick={() => onedit(t.id)}>{t.label}</button>
   {/each}
   {#each subflows as t (t.id)}
     <button class="tab tab-subflow" class:active={t.id === active} class:has-diff={changed.has(t.id)} data-test="tab-subflow" data-scope={t.id} title={tr('tabbar.subflow')} style:--pip={t.color} onclick={() => onpick(t.id)}>{t.label}</button>

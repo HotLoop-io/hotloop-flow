@@ -71,12 +71,13 @@ var _ modbusTarget = (*nrModbusClient)(nil)
 
 func registerNRModbusClient() {
 	node.MustRegister(node.Descriptor{
-		Type:      "modbus-client",
-		Category:  node.CategoryConfig,
-		Color:     colorNetwork,
-		Icon:      "network",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "modbus-client",
+		PaletteLabel: "Modbus client",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatPartial,
 			Notes: "TCP, RTU over TCP and serial RTU clients. It connects on the first request, " +
@@ -291,12 +292,13 @@ func (c *nrModbusClient) doOn(iface string, unit *uint8, fn func(*modbus.ModbusC
 // is accepted and holds its settings.
 func registerNRModbusTCPServerConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:      "modbustcp-server",
-		Category:  node.CategoryConfig,
-		Color:     colorNetwork,
-		Icon:      "network",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "modbustcp-server",
+		PaletteLabel: "Modbus TCP server",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "network",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatPartial,
 			Notes: "Accepted so a flow that carries it loads and saves unchanged. The node types that " +

@@ -88,6 +88,7 @@
     descriptors={view.descriptors}
     version={view.settings.version}
     canSignOut={view.settings.auth.enabled && !view.settings.auth.sso}
+    user={view.settings.auth.user ?? ''}
     onsignout={signOut}
     onsessionlost={() => (view = { kind: 'login', message: tr('app.session_expired') })}
   />

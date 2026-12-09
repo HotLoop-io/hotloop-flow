@@ -137,12 +137,13 @@ type spServer struct {
 
 func registerSparkplugConfig() {
 	node.MustRegister(node.Descriptor{
-		Type:      "hotloop-flow-sparkplug",
-		Category:  node.CategoryConfig,
-		Color:     colorNetwork,
-		Icon:      "mqtt",
-		IsConfig:  true,
-		LabelProp: "name",
+		Type:         "hotloop-flow-sparkplug",
+		PaletteLabel: "Sparkplug connection",
+		Category:     node.CategoryConfig,
+		Color:        colorNetwork,
+		Icon:         "mqtt",
+		IsConfig:     true,
+		LabelProp:    "name",
 		Compatibility: node.Compatibility{
 			Level: node.CompatOnly,
 			Notes: "HotLoop Flow's own Sparkplug B connection, either as an edge node or as a host " +

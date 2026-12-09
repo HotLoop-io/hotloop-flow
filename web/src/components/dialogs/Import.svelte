@@ -54,6 +54,7 @@
     done(importEntries(graph, parsed.entries, {
       scope: graph.activeTab,
       at,
+      avoidExisting: true,
       ...(target === 'new' ? { intoNewFlow: 'Imported flow' } : {}),
     }));
   }
