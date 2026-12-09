@@ -14,8 +14,48 @@ entries:
       catalog.cattle.io/requests-cpu: 10m
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
+    appVersion: 2.18.8
+    created: "2026-12-09T20:40:42.478625465Z"
+    description: 'HotLoop Flow, Node-RED alternatives for the plant floor: a visual
+      flow engine that runs your flows.json, with a Node-RED HMI in HotLoop Glass
+      and FlowLab, a LabVIEW alternative that imports your VIs. One static Go binary.'
+    digest: 1cb80d352416a34aae16ab095ed08c22246882d13f11b2d86dbcff47ec9bf41c
+    home: https://github.com/HotLoop-io/hotloop-flow
+    icon: https://raw.githubusercontent.com/HotLoop-io/hotloop-flow/main/docs/icon.png
+    keywords:
+    - industrial
+    - flow
+    - automation
+    - iot
+    - node-red-alternative
+    - node-red-hmi
+    - labview-alternative
+    - flowlab
+    maintainers:
+    - email: info@hotloop.ai
+      name: HotLoop LLC
+    name: hotloop-flow
+    sources:
+    - https://github.com/HotLoop-io/hotloop-flow
+    type: application
+    urls:
+    - https://hotloop.io/hotloop-flow/hotloop-flow-2.18.8.tgz
+    version: 2.18.8
+  - annotations:
+      artifacthub.io/license: LicenseRef-HotLoop-Source-1.0
+      catalog.cattle.io/arch: amd64,arm64
+      catalog.cattle.io/categories: Forge Industrial,Automation,Flow
+      catalog.cattle.io/certified: partner
+      catalog.cattle.io/display-name: HotLoop Flow
+      catalog.cattle.io/kube-version: '>=1.24.0-0'
+      catalog.cattle.io/namespace: default
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/release-name: hotloop-flow
+      catalog.cattle.io/requests-cpu: 10m
+      catalog.cattle.io/requests-memory: 64Mi
+    apiVersion: v2
     appVersion: 2.18.7
-    created: "2026-12-09T16:27:06.530354004Z"
+    created: "2026-12-09T20:40:42.477107324Z"
     description: 'HotLoop Flow, Node-RED alternatives for the plant floor: a visual
       flow engine that runs your flows.json, with a Node-RED HMI in HotLoop Glass
       and FlowLab, a LabVIEW alternative that imports your VIs. One static Go binary.'
@@ -55,7 +95,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.5
-    created: "2026-12-09T16:27:06.527935866Z"
+    created: "2026-12-09T20:40:42.475630018Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 7d2da0730c45b95e1a41645c4ffcd74729ba9d02232e38074a6c14644a11ee5f
@@ -90,7 +130,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.4
-    created: "2026-12-09T16:27:06.526555753Z"
+    created: "2026-12-09T20:40:42.474132125Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 778117963d90b8934b5c6f75e403edb3dadda3dcdf4d356774110db5ccf02b57
@@ -125,7 +165,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.3
-    created: "2026-12-09T16:27:06.525179677Z"
+    created: "2026-12-09T20:40:42.472630835Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 33626dc8ec95fca3433c64969be5cb4dc1c3decdb3ae5de8ec9a55b843f3da3e
@@ -160,7 +200,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.2
-    created: "2026-12-09T16:27:06.523757515Z"
+    created: "2026-12-09T20:40:42.469970243Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: f95429ebb3bbddc2e333477114a1e73cc0fc868709a39afa22f3bcaf67b0a84b
@@ -195,7 +235,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.1
-    created: "2026-12-09T16:27:06.522237602Z"
+    created: "2026-12-09T20:40:42.467305526Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 173751d2504de0dbb96820f4cbe5cd2c9f13d057c24ebe84289d7bc96c68c6cf
@@ -230,7 +270,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.18.0
-    created: "2026-12-09T16:27:06.519507185Z"
+    created: "2026-12-09T20:40:42.465551745Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: e8021f248934abe0ea796958c0283fc4a275244ef294687e42bf249e3959ba99
@@ -265,7 +305,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.17.2
-    created: "2026-12-09T16:27:06.518195739Z"
+    created: "2026-12-09T20:40:42.464098654Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 5251a984108aa79371bd7ef305d56f626b4725a60ab59a111a7d92e9835d87d2
@@ -300,7 +340,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.17.1
-    created: "2026-12-09T16:27:06.516856082Z"
+    created: "2026-12-09T20:40:42.462706849Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 0c03ca867dd9166fc066f64ca2ec3bff94d5628cb76001aa638c0c6f784355ad
@@ -335,7 +375,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.8
-    created: "2026-12-09T16:27:06.515480838Z"
+    created: "2026-12-09T20:40:42.461355218Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 9235962a997eec8d1f320cdc49f5482978786791bc62fd19f0a0233dcc29bc0d
@@ -370,7 +410,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.7
-    created: "2026-12-09T16:27:06.514112707Z"
+    created: "2026-12-09T20:40:42.459926423Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 4e29964788bd79865ab5fb826259880ba8738fe32377586ee41b91bbaa0a881e
@@ -405,7 +445,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.6
-    created: "2026-12-09T16:27:06.512166826Z"
+    created: "2026-12-09T20:40:42.456669546Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 3eb7a4b43796dc2db761e977192997523d806a743f88d8fbba3c7f6e1ea475d3
@@ -440,7 +480,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.5
-    created: "2026-12-09T16:27:06.510206551Z"
+    created: "2026-12-09T20:40:42.455237165Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 99a428badde74d50d3a6ad4d730989118141cec4b215238b6c47d757d185ba6e
@@ -475,7 +515,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.4
-    created: "2026-12-09T16:27:06.508871321Z"
+    created: "2026-12-09T20:40:42.453886015Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 028b5661b246793f0ca42653a5c9171508df348f2ba22353bb1642c0b738f960
@@ -510,7 +550,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.3
-    created: "2026-12-09T16:27:06.507514883Z"
+    created: "2026-12-09T20:40:42.45249453Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 42ba45c51ba5769a0515cbf52ed92485d0c96452dcee23251718250ea999dab9
@@ -545,7 +585,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.2
-    created: "2026-12-09T16:27:06.506178952Z"
+    created: "2026-12-09T20:40:42.451032703Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 3419bf9c8bbe17a6d7c98d9c9f7cddd19418728e6221e0ecc990bd31b83e6cd1
@@ -580,7 +620,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.1
-    created: "2026-12-09T16:27:06.504691849Z"
+    created: "2026-12-09T20:40:42.449576798Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: aec8fba8caf03584a8e33acec342bd66c8c84dc59d3b6337942328d7bc1e5763
@@ -615,7 +655,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.16.0
-    created: "2026-12-09T16:27:06.502293882Z"
+    created: "2026-12-09T20:40:42.446542188Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 1d57f9d60bea56c33e307120001f8e750c3125eb247a39a58c44de82aa85ad96
@@ -650,7 +690,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.15.1
-    created: "2026-12-09T16:27:06.500905122Z"
+    created: "2026-12-09T20:40:42.445193914Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 33e211b8c2e225a43b86090bc1e66a584485b8422467e203f7898c424cd845e0
@@ -685,7 +725,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.15.0
-    created: "2026-12-09T16:27:06.499634513Z"
+    created: "2026-12-09T20:40:42.443887858Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: dbacde64a8c47dba9fe9081f07d0e22fbb09fda0f31607f39aaae86aae440211
@@ -720,7 +760,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.14.1
-    created: "2026-12-09T16:27:06.498389472Z"
+    created: "2026-12-09T20:40:42.442603783Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 92921077bb9cad84bd2abde343bec79821cb7a4621e85f049bdfd994c1eddb05
@@ -755,7 +795,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.14.0
-    created: "2026-12-09T16:27:06.497082225Z"
+    created: "2026-12-09T20:40:42.441281687Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 0cfb35440834df5924977ce187d79416e0008a0dfe3a9c86edf0c4855ba41e9b
@@ -790,7 +830,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.13.1
-    created: "2026-12-09T16:27:06.494656389Z"
+    created: "2026-12-09T20:40:42.439929285Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: a3735e99f44de014a49b552f25fccc3cc90b7aa032d03c155ab3ff7dead5b642
@@ -825,7 +865,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.13.0
-    created: "2026-12-09T16:27:06.49340714Z"
+    created: "2026-12-09T20:40:42.436884348Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 8b80174095906c13f360bb41fba90a55d128367cc87913438f2341124a04d1ba
@@ -859,7 +899,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.12.1
-    created: "2026-12-09T16:27:06.492117465Z"
+    created: "2026-12-09T20:40:42.435475972Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 2a57cde1205c4a43b26acce65ffdc7aee08145bb3edce5491988faed2944395c
@@ -893,7 +933,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.12.0
-    created: "2026-12-09T16:27:06.490726703Z"
+    created: "2026-12-09T20:40:42.434169185Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 90281b94d3922a66d374d9a34005fc185603f9182620337d1ffbdefb098768c7
@@ -927,7 +967,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.11.1
-    created: "2026-12-09T16:27:06.489414245Z"
+    created: "2026-12-09T20:40:42.432854072Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: a6befd6eb3083205cad6aa96c60e0a729681f422eb238c2513189d322873fe2d
@@ -961,7 +1001,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.11.0
-    created: "2026-12-09T16:27:06.488108221Z"
+    created: "2026-12-09T20:40:42.431463188Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: e61c83d70650351d4f64e7f5b125c50387428a5e651a0e57524150b368b8bf5e
@@ -995,7 +1035,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.10.2
-    created: "2026-12-09T16:27:06.485220501Z"
+    created: "2026-12-09T20:40:42.430031678Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 951d8b83754e1f658f048ba8eefc686bca7dfbc5a6081071eba7ca514b68f152
@@ -1029,7 +1069,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.10.1
-    created: "2026-12-09T16:27:06.483848594Z"
+    created: "2026-12-09T20:40:42.427343494Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: f5e12c189377173aab74db842b9cf4ad0daf4f40207e2f1401944e073c1543d9
@@ -1063,7 +1103,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.10.0
-    created: "2026-12-09T16:27:06.482482607Z"
+    created: "2026-12-09T20:40:42.425332353Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 4c9363eea158c83dfbbae2cc8e0cb609cddab53655d50a8789166b0ce96e19e9
@@ -1097,7 +1137,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.9.1
-    created: "2026-12-09T16:27:06.550053597Z"
+    created: "2026-12-09T20:40:42.495347839Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 7599a0b243c63e82b966a6be0eb8e88471dc0f25c5194fe046af8313428ccb9e
@@ -1131,7 +1171,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.9.0
-    created: "2026-12-09T16:27:06.54774869Z"
+    created: "2026-12-09T20:40:42.494019241Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 612d2964f120b7f6e2c1595d6b0a4936fc51c080e8a5079ff40acd0956c5aeec
@@ -1165,7 +1205,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.8.1
-    created: "2026-12-09T16:27:06.545366068Z"
+    created: "2026-12-09T20:40:42.492733613Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 073c28c577a16894799f49596c8a8312e088a080afbffb3cd946edf8d6eb7ad2
@@ -1199,7 +1239,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.8.0
-    created: "2026-12-09T16:27:06.542952969Z"
+    created: "2026-12-09T20:40:42.490356029Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 014b35596f646553a6f5ab53f483e9c28fd72c88db3926cf6463d2fdf40ddf44
@@ -1233,7 +1273,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.7.1
-    created: "2026-12-09T16:27:06.540568773Z"
+    created: "2026-12-09T20:40:42.489050344Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: fc239ad584c5e969ff1df6301d762cd50bbae6de925e6aba09df7b7d74d74607
@@ -1267,7 +1307,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.7.0
-    created: "2026-12-09T16:27:06.538854898Z"
+    created: "2026-12-09T20:40:42.487824347Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: c53555038d6e2a9e9ec3d6ea03b34f2f134f35cf687fc079b5000d0bcc60be86
@@ -1301,7 +1341,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.6.0
-    created: "2026-12-09T16:27:06.536405316Z"
+    created: "2026-12-09T20:40:42.486583483Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: bec5f5a380b5d1bbe11b0f2a7c7f6a77c543428a112b3335ec32cff2f166b436
@@ -1335,7 +1375,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.5.0
-    created: "2026-12-09T16:27:06.535059607Z"
+    created: "2026-12-09T20:40:42.485334323Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 8fb6cef7a470caf18808e6e052f49289232ea2411f44e16b0af122e5b876fd3a
@@ -1369,7 +1409,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.4.0
-    created: "2026-12-09T16:27:06.533861834Z"
+    created: "2026-12-09T20:40:42.483993753Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 6ad4d6d6233eace48c01495d1f4e65f262f8fe37ab419d7792fb9dee85899462
@@ -1403,7 +1443,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.3.0
-    created: "2026-12-09T16:27:06.532631019Z"
+    created: "2026-12-09T20:40:42.481113355Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 9c1d1580c9c7df3f9e70492306dfaa07b6e9866a5809228c84b241c7290de2eb
@@ -1437,7 +1477,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.2.0
-    created: "2026-12-09T16:27:06.531485734Z"
+    created: "2026-12-09T20:40:42.479884263Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 1ad8c6a6d1566e973f54a73b50c2cc65a349fb6ab45c3744c834edb1a44f3c7a
@@ -1471,7 +1511,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.1.0
-    created: "2026-12-09T16:27:06.481076065Z"
+    created: "2026-12-09T20:40:42.423898269Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: 85a3f48b5d291a82cc9d449f6c479208c8fd07e0b5bac6870453eae885a2ed8a
@@ -1505,7 +1545,7 @@ entries:
       catalog.cattle.io/requests-memory: 64Mi
     apiVersion: v2
     appVersion: 2.0.5
-    created: "2026-12-09T16:27:06.4800118Z"
+    created: "2026-12-09T20:40:42.422937567Z"
     description: HotLoop Flow, a visual flow engine for the plant floor. One static
       Go binary.
     digest: ce3a9f3b4319fd72d47582fa60cbb500f41c028a5ee850fb19d53156c35afba3
@@ -1542,7 +1582,7 @@ entries:
       embernet.ai/vendor: HotLoop
     apiVersion: v2
     appVersion: 2.0.4
-    created: "2026-12-09T16:27:06.479000435Z"
+    created: "2026-12-09T20:40:42.421990351Z"
     description: HotLoop Flow. A flow engine, Node-RED's idea, one static Go binary.
     digest: 92a65da1d4a1644dc80b78ddf8cb79fad9ca4d161a0c514e94f174ca68edc038
     home: https://github.com/HotLoop-io/hotloop-flow
@@ -1579,7 +1619,7 @@ entries:
       embernet.ai/vendor: HotLoop
     apiVersion: v2
     appVersion: 2.0.3
-    created: "2026-12-09T16:27:06.477221146Z"
+    created: "2026-12-09T20:40:42.420937868Z"
     description: HotLoop Flow. A flow engine, Node-RED's idea, one static Go binary.
     digest: 3170339030c95e34eecf07d2e274d125182d87cfd591a7323cd8e52617ae57e4
     home: https://github.com/HotLoop-io/hotloop-flow
@@ -1616,7 +1656,7 @@ entries:
       embernet.ai/vendor: HotLoop
     apiVersion: v2
     appVersion: 2.0.2
-    created: "2026-12-09T16:27:06.475553819Z"
+    created: "2026-12-09T20:40:42.419985291Z"
     description: HotLoop Flow. A flow engine, Node-RED's idea, one static Go binary.
     digest: 25d5c0b9b7564f5a77255d08d9c614badb4528ebfa6f80a0b219149409616a73
     home: https://github.com/HotLoop-io/hotloop-flow
@@ -1653,7 +1693,7 @@ entries:
       embernet.ai/vendor: HotLoop
     apiVersion: v2
     appVersion: 2.0.1
-    created: "2026-12-09T16:27:06.474472062Z"
+    created: "2026-12-09T20:40:42.419033075Z"
     description: HotLoop Flow. A flow engine, Node-RED's idea, one static Go binary.
     digest: a98a2a06e5c3f10ea49dcc8ea067569a7ec7e860849e109c6d9afcaddda627bc
     home: https://github.com/HotLoop-io/hotloop-flow
@@ -1690,7 +1730,7 @@ entries:
       embernet.ai/vendor: HotLoop
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-12-09T16:27:06.473183259Z"
+    created: "2026-12-09T20:40:42.418001501Z"
     description: HotLoop Flow. A flow engine, Node-RED's idea, one static Go binary.
     digest: c0a41abb543e5da13516fd36f815ff7129cdcf352d3ea0cb0ad4e5cb5eb4126a
     home: https://github.com/HotLoop-io/hotloop-flow
@@ -1711,4 +1751,4 @@ entries:
     urls:
     - https://hotloop.io/hotloop-flow/hotloop-flow-2.0.0.tgz
     version: 2.0.0
-generated: "2026-12-09T16:27:06.471830747Z"
+generated: "2026-12-09T20:40:42.416042585Z"
