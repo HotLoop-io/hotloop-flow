@@ -98,7 +98,7 @@ func TestTheFlowsCarryWhatWasReadAndWhatWasNot(t *testing.T) {
 		t.Fatalf("flows = %v", f)
 	}
 	info, _ := f[1]["info"].(string)
-	for _, want := range []string{"Determine the gray scale value", "Color to RGB.vi", "Not imported:", "primitive node(s)"} {
+	for _, want := range []string{"Determine the gray scale value", "Color to RGB.vi", "Not imported:", "call(s) of other VIs"} {
 		if !strings.Contains(info, want) {
 			t.Errorf("the note lacks %q:\n%s", want, info)
 		}

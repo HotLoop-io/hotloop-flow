@@ -35,12 +35,14 @@ VI is never mistaken for a diagram that came in.
 
 Said in the dialog, every time:
 
-* what a primitive does. LabVIEW numbers its primitives, the table of what each
-  number is belongs to LabVIEW, and it is not in the file. A primitive arrives as a
-  "LabVIEW node" named by its number, wired as it was, and a diagram that holds one
-  does not run: the error list names the node until you replace it with the node
-  that does the same. A diagram that ran with a guess in that place would give
-  numbers that are wrong while they look right.
+* a primitive FlowLab does not run yet. LabVIEW numbers its primitives and the file holds the
+  number, not the name. The ones whose name and terminals NI's function reference gives
+  (add, subtract, multiply, divide, compare, and, or, not, select, array size, search, sort and
+  the like, 43 of them) arrive as LabVIEW functions that run in FlowLab as they do in LabVIEW. Any other
+  primitive arrives as a "LabVIEW node", named when its name is known and wired as it was, and a
+  diagram that holds one does not run: the error list names the node until you replace it with the
+  node that does the same. A diagram that ran with a guess in that place would give numbers that
+  are wrong while they look right.
 * the settings inside nodes (a compound arithmetic node's operation, a case
   structure's selector values, a loop's conditions),
 * the front panel controls' default values, ranges and number formats, and the

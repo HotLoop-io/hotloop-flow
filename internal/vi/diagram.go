@@ -22,6 +22,9 @@ type Term struct {
 	Input bool `json:"input"`
 	// Param is the terminal's place on the node it belongs to, counted from 1, or 0.
 	Param int `json:"param,omitempty"`
+	// ParmIndex is the terminal's number on the primitive it belongs to. The file leaves it out for 0,
+	// the output of most primitives. The numbers are the primitive's own and are not input order.
+	ParmIndex int `json:"parmIndex,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -168,10 +171,16 @@ func (b *builder) node(n *hnode) *Node {
 		if f, ok := t.field(tagObjFlags).int(); ok && f&0x8000 != 0 {
 			tm.Input = true
 		}
+		if p, ok := t.field(tagParmIndex).int(); ok {
+			tm.ParmIndex = int(p)
+		}
 		var dco *hnode
 		if d := t.field(tagDCO); d != nil {
 			dco = b.resolve(d)
 			tm.Kind = className(dco)
+			if p, ok := dco.field(tagParmIndex).int(); ok {
+				tm.ParmIndex = int(p)
+			}
 			if p, ok := dco.field(tagParamIdx).int(); ok {
 				tm.Param = int(p)
 			}

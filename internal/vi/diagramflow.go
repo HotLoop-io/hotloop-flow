@@ -81,6 +81,22 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				ln.extra["value"] = string(b)
 				ln.name = ""
 				_, ln.outs = portsOf(n, "value", input)
+			case n.Class == "prim" && hasPrimFn(n.PrimResID) && primFnWires(n, input):
+				pf := primFns[n.PrimResID]
+				ln.typ = "dia-lvfn"
+				ln.name = primNames[n.PrimResID]
+				ln.extra["fn"] = pf.fn
+				var ins, outs []string
+				for i, slot := range pf.in {
+					ln.ins = append(ln.ins, slotTerm(n, slot, true, input, i))
+					ins = append(ins, fmt.Sprintf("in%d", i+1))
+				}
+				for i, slot := range pf.out {
+					ln.outs = append(ln.outs, slotTerm(n, slot, false, input, i))
+					outs = append(outs, fmt.Sprintf("out%d", i+1))
+				}
+				ln.extra["inputs"] = strings.Join(ins, ",")
+				ln.extra["outputs"] = strings.Join(outs, ",")
 			default:
 				ln.typ = "dia-lv"
 				ln.name = lvName(n)
@@ -110,8 +126,11 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				case n.Class == "iUse":
 					calls = append(calls, strings.TrimSpace(n.Label))
 				case n.Class == "prim":
-					prims[n.PrimIndex]++
+					prims[n.PrimResID]++
 					ln.extra["lvprim"] = fmt.Sprintf("primitive %d (resource %d)", n.PrimIndex, n.PrimResID)
+					if nm := primNames[n.PrimResID]; nm != "" {
+						ln.extra["lvprim"] = nm + " (resource " + fmt.Sprint(n.PrimResID) + ")"
+					}
 				default:
 					counts[n.Class]++
 				}
@@ -214,9 +233,13 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 		}
 		sort.Ints(idx)
 		for _, k := range idx {
-			ks = append(ks, fmt.Sprint(k))
+			if nm := primNames[int64(k)]; nm != "" {
+				ks = append(ks, nm)
+			} else {
+				ks = append(ks, fmt.Sprintf("primitive %d", k))
+			}
 		}
-		unmapped = append(unmapped, fmt.Sprintf("%d primitive node(s), of primitive numbers %s: they are on the diagram with their wires, and what each one does is NI's own table, not in the file, so each stays a LabVIEW node that stops the diagram until it is replaced", total, strings.Join(ks, ", ")))
+		unmapped = append(unmapped, fmt.Sprintf("%d primitive node(s) FlowLab does not run yet (%s): they are on the diagram with their wires and stop it until they are replaced", total, strings.Join(ks, ", ")))
 	}
 	if len(calls) > 0 {
 		unmapped = append(unmapped, fmt.Sprintf("%d call(s) of other VIs (%s): each is on the diagram with its wires and stops it until it is replaced; the VI called is another file", len(calls), strings.Join(dedupe(calls), ", ")))
@@ -274,6 +297,43 @@ func portsOf(n *Node, name string, input func(Term) bool) (ins, outs []int32) {
 	return
 }
 
+func hasPrimFn(id int64) bool { _, ok := primFns[id]; return ok }
+
+// primFnWires says the node's terminals are the ones the table expects: every terminal it has is
+// one of the function's own. A node with a terminal the table does not know stays a LabVIEW node
+// so nothing is guessed.
+func primFnWires(n *Node, input func(Term) bool) bool {
+	pf := primFns[n.PrimResID]
+	known := map[[2]int]bool{}
+	for _, s := range pf.in {
+		known[[2]int{s, 1}] = true
+	}
+	for _, s := range pf.out {
+		known[[2]int{s, 0}] = true
+	}
+	for _, t := range n.Terms {
+		d := 0
+		if input(t) {
+			d = 1
+		}
+		if !known[[2]int{t.ParmIndex, d}] {
+			return false
+		}
+	}
+	return true
+}
+
+// slotTerm is the uid of the node's terminal with the given terminal number and direction, or a
+// number that matches no terminal when the node has none there (the port is then unwired).
+func slotTerm(n *Node, slot int, in bool, input func(Term) bool, i int) int32 {
+	for _, t := range n.Terms {
+		if t.ParmIndex == slot && input(t) == in {
+			return t.UID
+		}
+	}
+	return -(1000*(n.UID+1) + int32(i) + 1)
+}
+
 func lvName(n *Node) string {
 	switch n.Class {
 	case "iUse":
@@ -282,6 +342,9 @@ func lvName(n *Node) string {
 		}
 		return "call of a VI"
 	case "prim":
+		if nm := primNames[n.PrimResID]; nm != "" {
+			return nm
+		}
 		return fmt.Sprintf("primitive %d", n.PrimIndex)
 	}
 	if n.Label != "" {
@@ -291,7 +354,7 @@ func lvName(n *Node) string {
 }
 
 func portName(n *lvNode, i int) string {
-	if n.typ == "dia-lv" {
+	if n.typ == "dia-lv" || n.typ == "dia-lvfn" {
 		return fmt.Sprintf("in%d", i+1)
 	}
 	return "value"
