@@ -40,7 +40,10 @@ func wiresOf(d *vi.Diagram) (wires, bad int) {
 // import builds compiles with no problem but the LabVIEW nodes it names.
 //
 // The corpus is 25 MB and is not in this repository. Set HOTLOOP_LABVIEW_CORPUS to a checkout of
-// github.com/ni/labview-icon-editor to run it.
+// github.com/ni/labview-icon-editor to run it, at commit 9c35871a94aee2527567f827d593aca76b879569 (the
+// last commit of 2026-11-23, when icon-editor-wires.tsv was made). NI's repository has moved since: at its
+// current head two of the 425 files are gone and one has changed, so a checkout of head fails on files
+// the list names, which says nothing about the reader.
 func TestEveryVIOfNIsIconEditorIsReadAsPylabviewReadsIt(t *testing.T) {
 	dir := os.Getenv("HOTLOOP_LABVIEW_CORPUS")
 	if dir == "" {

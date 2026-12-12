@@ -27,6 +27,7 @@ const (
 	tagNodeList     = 164 // OF__nodeList
 	tagObjFlags     = 172 // OF__objFlags
 	tagParamIdx     = 189 // OF__paramIdx
+	tagParmIndex    = 191 // OF__parmIndex
 	tagPrimIndex    = 202 // OF__primIndex
 	tagPrimResID    = 203 // OF__primResID
 	tagRoot         = 214 // OF__root

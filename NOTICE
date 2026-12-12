@@ -384,3 +384,16 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--------------------------------------------------------------------------------
+lvkit
+--------------------------------------------------------------------------------
+
+The names of the LabVIEW primitives in internal/vi/primnames.go, and which terminal
+number of each primitive is which (the terminal numbers and roles in internal/vi/primfn.go),
+come from the data files of lvkit, which took them from NI's public function reference and
+checked them against real VIs. Only names, terminal numbers and roles are used, as facts; no
+code and no NI text is copied.
+    https://github.com/pragmatest-dev/lvkit (commit d1a15bb)
+    Copyright 2025-2026 Ryan Friedman
+    Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
