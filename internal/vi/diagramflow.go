@@ -19,7 +19,8 @@ type lvNode struct {
 	typ     string
 	name    string
 	extra   map[string]any
-	ins     []int32 // terminal uids of the input ports, in port order
+	ports   []string // port names of the inputs when they are not in1, in2 or value
+	ins     []int32  // terminal uids of the input ports, in port order
 	outs    []int32
 	level   int
 	outWire [][]string
@@ -35,8 +36,8 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 	var prims = map[int64]int{}
 	panelOther := map[string]bool{}
 	tabN := 0
-	var emit func(d *Diagram, tabID, label string, body bool)
-	emit = func(d *Diagram, tabID, label string, body bool) {
+	var emit func(d *Diagram, tabID, label string, body bool, ends map[int32]bodyEnd)
+	emit = func(d *Diagram, tabID, label string, body bool, ends map[int32]bodyEnd) {
 		meta := map[string]any{}
 		if body {
 			meta["role"] = "body"
@@ -69,6 +70,46 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 			ln := &lvNode{id: fmt.Sprintf("%s-n%d", tabID, n.UID), extra: map[string]any{}}
 			input := isInput
 			switch {
+			case len(n.Terms) == 1 && ends[n.Terms[0].UID].name != "":
+				// the end of a case structure's body: where a value comes in or goes back out
+				e := ends[n.Terms[0].UID]
+				ln.name = e.name
+				ln.extra["name"] = e.name
+				if e.in {
+					ln.typ = "dia-body-in"
+					ln.outs = []int32{n.Terms[0].UID}
+				} else {
+					ln.typ = "dia-body-out"
+					ln.ins = []int32{n.Terms[0].UID}
+				}
+			case n.Select != nil && caseMappable(n, input, d.Wires):
+				ln.typ = "dia-case"
+				ln.name = ""
+				cm, _ := caseMap(n, input, d.Wires)
+				ln.ports = cm.ports
+				ln.ins, ln.outs = cm.ins, cm.outs
+				var tabs []string
+				var labels []string
+				for i, b := range n.Bodies {
+					tabN++
+					id := fmt.Sprintf("%s-body%d", slugID, tabN)
+					bl := fmt.Sprintf("%s case %d", label, i+1)
+					emit(b, id, clip(bl), true, cm.ends[i])
+					tabs = append(tabs, id)
+					labels = append(labels, clip(bl))
+				}
+				cases := map[string]string{}
+				for _, c := range cm.cases {
+					cases[c.name] = tabs[c.body]
+				}
+				cj, _ := json.Marshal(cases)
+				ln.extra["cases"] = string(cj)
+				if n.Select.Default >= 0 {
+					ln.extra["default"] = tabs[n.Select.Default]
+				}
+				ln.extra["ins"] = strings.Join(cm.inNames, ",")
+				ln.extra["outs"] = strings.Join(cm.outNames, ",")
+				ln.extra["bodies"] = strings.Join(labels, ", ")
 			case n.Panel != "" && panelType(n) != "":
 				ln.typ = panelType(n)
 				ln.name = n.Label
@@ -140,7 +181,7 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 						tabN++
 						id := fmt.Sprintf("%s-body%d", slugID, tabN)
 						bl := fmt.Sprintf("%s %s %d", label, strings.ToLower(n.Class), i+1)
-						emit(b, id, clip(bl), true)
+						emit(b, id, clip(bl), true, nil)
 						labels = append(labels, clip(bl))
 					}
 					ln.extra["bodies"] = strings.Join(labels, ", ")
@@ -221,7 +262,7 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 			out = append(out, n)
 		}
 	}
-	emit(in.Diagram, slugID, clipLabel(strings.TrimSuffix(in.Name, ".vi"))+" diagram", false)
+	emit(in.Diagram, slugID, clipLabel(strings.TrimSuffix(in.Name, ".vi"))+" diagram", false, nil)
 	// What was not mapped, by kind, so the dialog says it in a few lines.
 	if len(prims) > 0 {
 		var ks []string
@@ -354,6 +395,9 @@ func lvName(n *Node) string {
 }
 
 func portName(n *lvNode, i int) string {
+	if i < len(n.ports) {
+		return n.ports[i]
+	}
 	if n.typ == "dia-lv" || n.typ == "dia-lvfn" {
 		return fmt.Sprintf("in%d", i+1)
 	}
