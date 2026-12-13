@@ -49,6 +49,37 @@ type Node struct {
 	Const    any    `json:"const,omitempty"`
 	HasConst bool   `json:"hasConst,omitempty"`
 	ConstHex string `json:"constHex,omitempty"`
+	// Select is what a case structure says about which body runs: the ranges of selector values with
+	// the body each names, the default body, and its tunnels.
+	Select *Select `json:"select,omitempty"`
+}
+
+// SelRange is a run of selector values and the body that runs for them. A type of 0 is a single
+// value, 1 is a closed end of a range; any other number is an open end, which this reader does not
+// expand.
+type SelRange struct {
+	Start     int64 `json:"start"`
+	End       int64 `json:"end"`
+	StartType int   `json:"startType,omitempty"`
+	EndType   int   `json:"endType,omitempty"`
+	Body      int   `json:"body"`
+}
+
+// Tunnel is one tunnel of a structure: the terminal on the outside of its frame, and the terminal it
+// has inside each body, in the order of the bodies.
+type Tunnel struct {
+	Outer int32   `json:"outer"`
+	Inner []int32 `json:"inner"`
+}
+
+// Select is a case structure's selector table. Default is the body a value no range names runs, or
+// -1 for none (the file leaves the field out when it is the first body). Strings is how many string
+// cases the file lists, which this reader does not read: a structure that has any is not run.
+type Select struct {
+	Ranges  []SelRange `json:"ranges"`
+	Default int        `json:"default"`
+	Strings int        `json:"strings,omitempty"`
+	Tunnels []Tunnel   `json:"tunnels"`
 }
 
 // Wire is a wire: from one terminal to the terminals it feeds, by node and
@@ -204,7 +235,41 @@ func (b *builder) node(n *hnode) *Node {
 		out.Terms = append(out.Terms, tm)
 		b.owner[t.uid()] = out
 	}
+	if out.Class == "select" && n.field(tagDiagramList) != nil {
+		out.Select = b.selectOf(n)
+	}
 	return out
+}
+
+// selectOf reads a case structure's selector table and tunnels. The ranges array holds one entry per
+// run of values (start, end, the kind of each end, the body), the default field names the body a
+// value outside every range runs, and each tunnel's terminals are one per body followed by the one
+// on the frame. The tags are pylabview's (OF__SelectRangeArray32, SelectDefaultCase, tunnelList).
+func (b *builder) selectOf(n *hnode) *Select {
+	s := &Select{Default: 0}
+	if a := n.field(tagSelRanges); a != nil {
+		for _, r := range a.kids {
+			get := func(i int32) int64 { v, _ := r.field(i).int(); return v }
+			s.Ranges = append(s.Ranges, SelRange{Start: get(0), End: get(1), StartType: int(get(2)), EndType: int(get(3)), Body: int(get(4))})
+		}
+	}
+	if v, ok := n.field(tagSelDefault).int(); ok {
+		s.Default = int(v)
+	}
+	if a := n.field(tagSelStrings); a != nil {
+		s.Strings = len(a.kids)
+	}
+	for _, t := range b.elements(n.field(tagTunnelList)) {
+		var us []int32
+		for _, x := range b.elements(t.field(tagTermList)) {
+			us = append(us, x.uid())
+		}
+		if len(us) < 2 {
+			continue
+		}
+		s.Tunnels = append(s.Tunnels, Tunnel{Outer: us[len(us)-1], Inner: us[:len(us)-1]})
+	}
+	return s
 }
 
 // constant reads a constant's value, by the type the file gives the constant.

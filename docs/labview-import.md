@@ -23,7 +23,11 @@ and an agent has it as the `import_vi` tool. Reading a VI saves and deploys noth
     starts a wire and an indicator ends one) of kind number, boolean or text,
   * every other node in its place with its terminals and its wires: a call of
     another VI (named), a primitive (by its number), a compound arithmetic node,
-    a loop or a case structure,
+    a loop or a case structure that FlowLab does not run yet,
+  * a case structure with number or boolean cases as a case structure that runs: the selector,
+    the values each body answers to (a range such as 300 to 399 is written out value by value),
+    the default body, each tunnel as an input or a result by the way its wires run, and each
+    body as a diagram whose body in and body out nodes are the selector and the tunnels,
   * the diagram inside each structure, as a tab of its own, with the structure's
     tunnels where its wires end,
 * the other readable text of the diagram: free labels and comments.
@@ -43,8 +47,13 @@ Said in the dialog, every time:
   diagram that holds one does not run: the error list names the node until you replace it with the
   node that does the same. A diagram that ran with a guess in that place would give numbers that
   are wrong while they look right.
-* the settings inside nodes (a compound arithmetic node's operation, a case
-  structure's selector values, a loop's conditions),
+* a case structure that has string cases, a range with no end or no start, more than 256 values, or a
+  body that leaves a result tunnel unwired (LabVIEW gives that result its default value only when the
+  tunnel is set to, and that setting is not read). It arrives as a LabVIEW node with its wires, as
+  before, and stops the diagram until you replace it. A boolean selector reads 0 and 1 in the file,
+  and the structure answers to 0, 1, false and true. A selector that is an error cluster does not
+  run: FlowLab's case structure takes a boolean, a number or a string,
+* the settings inside nodes (a compound arithmetic node's operation, a loop's conditions),
 * the front panel controls' default values, ranges and number formats, and the
   kinds FlowLab has no control for,
 * the front panel's layout, fonts and colors, the icon and the connector pane's

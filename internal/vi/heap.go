@@ -38,6 +38,9 @@ const (
 	tagTypeDesc     = 283 // OF__typeDesc
 	tagZPlaneList   = 303 // OF__zPlaneList
 	tagConstValue   = 589 // OF__ConstValue
+	tagSelDefault   = 565 // OF__SelectDefaultCase
+	tagSelRanges    = 567 // OF__SelectRangeArray32
+	tagSelStrings   = 569 // OF__SelectStringArray
 )
 
 // System tags and attributes.
