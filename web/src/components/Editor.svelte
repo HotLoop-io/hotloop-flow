@@ -10,6 +10,7 @@
   import { describeImport, exportEntries, importEntries, parseEntries, toText, type ImportResult } from '../lib/flowio';
   import { Graph, type FlowEntry } from '../lib/graph';
   import { describe, type Conflict as ConflictInfo } from '../lib/history';
+  import { describe as describeKeys, onPasteFiles, register as registerKeys } from '../lib/keys';
   import { search, type Hit } from '../lib/search';
   import { marksFrom } from '../lib/tests';
   import { overlayFrom as traceOverlay } from '../lib/trace';
@@ -1161,6 +1162,36 @@
     disconnect?.();
     disconnect = null;
   }
+
+  // The keys the editor adds to Node-RED's own (which stay as they are, and are listed on the sheet): Mod+K and
+  // "/" open search, Mod+Y redoes, Mod+D duplicates the selection, and a pasted flow file imports.
+  onMount(() => {
+    const free = () => !viewing && !dialogOpen();
+    const offKeys = [
+      registerKeys([
+        { id: 'search', keys: 'mod+k', inText: true, run: () => { if (!free()) return false; void openSearch(); } },
+        { id: 'focusSearch', keys: '/', run: () => { if (!free()) return false; void openSearch(); } },
+        { id: 'redo', keys: 'mod+y', group: 'editing', hidden: true, run: () => { if (!free()) return false; graph.redo(); bump(); } },
+        { id: 'duplicate', keys: 'mod+d', group: 'editing', run: () => { if (!free() || selectedNodes().length === 0) return false; runImport(toText(exportEntries(graph, 'selection'))); } },
+      ]),
+      describeKeys([
+        { id: 'copy', keys: 'mod+c', group: 'editing' },
+        { id: 'cut', keys: 'mod+x', group: 'editing' },
+        { id: 'paste', keys: 'mod+v', group: 'editing' },
+        { id: 'undo', keys: 'mod+z', group: 'editing' },
+        { id: 'redo', keys: 'mod+shift+z', group: 'editing' },
+        { id: 'selectAll', keys: 'mod+a', group: 'editing' },
+        { id: 'del', keys: 'delete', group: 'editing' },
+        { id: 'nudge', keys: 'arrowleft', group: 'editing' },
+      ]),
+      onPasteFiles((files) => {
+        const f = files.find((x) => x.type === 'application/json' || x.type.startsWith('text/') || /\.(json|txt)$/i.test(x.name));
+        if (!f || !free()) return false;
+        void f.text().then(runImport);
+      }),
+    ];
+    return () => offKeys.forEach((off) => off());
+  });
 
   onMount(() => {
     canvas = new Canvas(host!, graph, {

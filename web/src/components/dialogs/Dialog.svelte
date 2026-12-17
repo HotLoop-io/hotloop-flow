@@ -2,7 +2,7 @@
   // The frame every dialog in the editor shares: a backdrop, a header, a body,
   // an optional help drawer, and a foot of buttons. Escape backs out of all of
   // them, so every dialog behaves the same way under the keyboard.
-  import type { Snippet } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
 
   interface Props {
     title: string;
@@ -27,6 +27,9 @@
   let { title, sub = '', chip = '', size = '', backdropClose = false, focusField = false, onclose, onsubmit, badge, children, help, foot }: Props = $props();
 
   let frame: HTMLElement | undefined = $state();
+  // Whatever had focus when the dialog opened gets it back when it closes, so the keyboard picks up where it left off.
+  const opener = document.activeElement as HTMLElement | null;
+  onDestroy(() => { if (opener && opener.isConnected && opener !== document.body) opener.focus(); });
   // Whoever asked for a dialog may have focused a field of their own. Otherwise
   // it opens on its first field or its first button, so the keyboard works at once.
   $effect(() => {
