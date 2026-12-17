@@ -16,7 +16,7 @@ fall over when a sensor starts talking faster than the thing reading it.
 
 ### A Node-RED alternative you can ship
 
-Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 18 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 19 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
 
 ### Node-RED HMI you can ship
 
