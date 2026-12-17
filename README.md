@@ -16,7 +16,7 @@ fall over when a sensor starts talking faster than the thing reading it.
 
 ### A Node-RED alternative you can ship
 
-Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 18 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 19 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
 
 ### Node-RED HMI you can ship
 
@@ -2795,10 +2795,10 @@ Flow is under the same license as those four: the HotLoop Source License Agreeme
 1.0. Home use is free, and so is use by accredited schools and educational institutions, nonprofit organizations and government bodies. Any use that runs through
 [EmberNet](https://embernet.ai), a partner platform, business use included, is unrestricted. Outside
 EmberNet, hosting Flow as a service for other people, reselling it and embedding
-it in a product you sell are not granted, and other use needs a commercial license. Ask for one at info@hotloop.ai. Unlike the others, Flow's source is public, so you can
+it in a product you sell are not granted, and other use needs a commercial license. Ask for one at info@hotloop.io. Unlike the others, Flow's source is public, so you can
 read every line you run.
 
-Fireball provides support, SLAs and warranties as HotLoop's commercial partner. EmberNet, HotLoop's Gold Licensee, packages and deploys HotLoop from the App Store. Write to info@hotloop.ai.
+Fireball provides support, SLAs and warranties as HotLoop's commercial partner. EmberNet, HotLoop's Gold Licensee, packages and deploys HotLoop from the App Store. Write to info@hotloop.io.
 
 ## License
 

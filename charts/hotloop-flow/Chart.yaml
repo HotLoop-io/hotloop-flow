@@ -30,7 +30,7 @@ keywords:
 
 maintainers:
   - name: HotLoop LLC
-    email: info@hotloop.ai
+    email: info@hotloop.io
 
 annotations:
   catalog.cattle.io/display-name: "HotLoop Flow"
