@@ -7,10 +7,14 @@
 # nothing from them is linked into Flow.
 ARG DEBIAN_IMAGE=docker.io/library/debian:13-slim
 FROM ${DEBIAN_IMAGE} AS build
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates \
+# The source is in this folder, not fetched: a test run never depends on github.com being up. libplctag-2.7.2.tar.gz is
+# `git archive` of tag v2.7.2 (commit 7712ed7f1ee05ba0ebfca641b3f5c43da52a66ed) without its AI-POLICY.md, and the
+# build stops unless its sha256 is the one written here.
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-RUN git clone -q --branch v2.7.2 https://github.com/libplctag/libplctag.git /src \
- && test "$(git -C /src rev-parse HEAD)" = 7712ed7f1ee05ba0ebfca641b3f5c43da52a66ed \
+COPY libplctag-2.7.2.tar.gz /libplctag-2.7.2.tar.gz
+RUN echo "77311abb4908ae69d620ea2f2bbfb9a5ff73601c18687e6f05162685e6b85395  /libplctag-2.7.2.tar.gz" | sha256sum -c - \
+ && mkdir /src && tar -xzf /libplctag-2.7.2.tar.gz -C /src --strip-components=1 \
  && cmake -S /src -B /build -DBUILD_EXAMPLES=0 -DBUILD_TESTS=0 -DUSE_MEM_SANITIZERS=0 -DCMAKE_BUILD_TYPE=Release \
  && cmake --build /build --target ab_server --target tag_rw2 -j4 \
  && cp "$(find /build -name ab_server -type f | head -1)" /ab_server \
