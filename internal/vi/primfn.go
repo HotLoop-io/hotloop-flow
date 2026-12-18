@@ -64,6 +64,11 @@ var primFns = map[int64]primFn{
 func PrimFnNames() []string {
 	seen := map[string]bool{}
 	var out []string
+	// the compound arithmetic modes are read from the node, not from a primitive number (cpdFn)
+	for _, c := range []string{"cpd_add", "cpd_and", "cpd_or"} {
+		seen[c] = true
+		out = append(out, c)
+	}
 	for _, p := range primFns {
 		if !seen[p.fn] {
 			seen[p.fn] = true

@@ -53,7 +53,12 @@ Said in the dialog, every time:
   before, and stops the diagram until you replace it. A boolean selector reads 0 and 1 in the file,
   and the structure answers to 0, 1, false and true. A selector that is an error cluster does not
   run: FlowLab's case structure takes a boolean, a number or a string,
-* the settings inside nodes (a compound arithmetic node's operation, a loop's conditions),
+* a compound arithmetic node that is not an Add, And or Or whose every terminal is a plain number (Add) or
+  boolean (And, Or) and none inverted. The mode is a byte of the node's flags, and NI's reference names
+  the modes but not their numbers. 8 (Add), 10 (And) and 11 (Or) are confirmed against real VIs of NI's icon
+  editor (Get Grayscale Value, Replace Color, Check for Changes); 9 and 12 would be Multiply and Xor by the order
+  of NI's list and no VI to check them on exists, so those nodes arrive as LabVIEW nodes and stop the diagram,
+* the settings inside the other nodes (a loop's conditions),
 * the front panel controls' default values, ranges and number formats, and the
   kinds FlowLab has no control for,
 * the front panel's layout, fonts and colors, the icon and the connector pane's

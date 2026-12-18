@@ -138,6 +138,21 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
+			case n.Class == "cpdArith" && cpdFn(n, input) != "":
+				ln.typ = "dia-lvfn"
+				ln.name = "Compound Arithmetic"
+				ln.extra["fn"] = cpdFn(n, input)
+				var ins []string
+				for _, t := range n.Terms {
+					if input(t) {
+						ln.ins = append(ln.ins, t.UID)
+						ins = append(ins, fmt.Sprintf("in%d", len(ins)+1))
+					} else {
+						ln.outs = append(ln.outs, t.UID)
+					}
+				}
+				ln.extra["inputs"] = strings.Join(ins, ",")
+				ln.extra["outputs"] = "out1"
 			default:
 				ln.typ = "dia-lv"
 				ln.name = lvName(n)
@@ -336,6 +351,56 @@ func portsOf(n *Node, name string, input func(Term) bool) (ins, outs []int32) {
 		}
 	}
 	return
+}
+
+// cpdFn is the FlowLab function a compound arithmetic node runs, or "". The mode is a byte of the node's
+// flags and NI's reference names five modes (Add, Multiply, And, Or, Xor) but not their numbers. Three
+// are proven against real VIs of NI's icon editor and nothing else is read:
+//   - 8 is Add: Get Grayscale Value's three weighted channels (0.2126, 0.7152, 0.0722, the weights its
+//     description names) go into one, and every terminal of those nodes is a number;
+//   - 10 is And: Replace Color's "Greater Or Equal To 0?" and "Less?" feed one, the bounds test of a
+//     pixel against the picture, and every terminal is a boolean;
+//   - 11 is Or: Check for Changes feeds its "Not Equal?" results into one and names the output
+//     "Have Changes", and every terminal is a boolean.
+//
+// 9 and 12 would be Multiply and Xor by the order of NI's list, and no VI of the corpus uses them, so
+// they stay LabVIEW nodes until one can be checked. An inverted input (bit 0 of a terminal's flags
+// makes Add subtract and And and Or invert it) is not read either, and a node with one stays a
+// LabVIEW node, as does a node with a terminal of any type but a plain number (Add) or a boolean.
+func cpdFn(n *Node, input func(Term) bool) string {
+	if !n.HasCpdMode {
+		return ""
+	}
+	var fn string
+	var okType func(int) bool
+	switch n.CpdMode {
+	case 8:
+		fn, okType = "cpd_add", func(c int) bool { return c >= tdInt8 && c <= tdFloat64 }
+	case 10:
+		fn, okType = "cpd_and", func(c int) bool { return c == tdBoolean }
+	case 11:
+		fn, okType = "cpd_or", func(c int) bool { return c == tdBoolean }
+	default:
+		return ""
+	}
+	ins, outs := 0, 0
+	for _, t := range n.Terms {
+		if !okType(t.Type) {
+			return ""
+		}
+		if input(t) {
+			ins++
+			if t.Flags&1 != 0 {
+				return ""
+			}
+		} else {
+			outs++
+		}
+	}
+	if ins < 2 || outs != 1 {
+		return ""
+	}
+	return fn
 }
 
 func hasPrimFn(id int64) bool { _, ok := primFns[id]; return ok }
