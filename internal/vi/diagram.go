@@ -28,7 +28,10 @@ type Term struct {
 	// Flags is the terminal's own object flags and Type the code of its data type (0 when the file
 	// gives none). A compound arithmetic node's inverted input is bit 0 of Flags.
 	Flags int `json:"flags,omitempty"`
-	Type  int `json:"type,omitempty"`
+	// DCO is the uid of the terminal's data object: a structure's terminal outside the frame and the one inside
+	// it share it.
+	DCO  int32 `json:"dco,omitempty"`
+	Type int   `json:"type,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -56,10 +59,17 @@ type Node struct {
 	// Select is what a case structure says about which body runs: the ranges of selector values with
 	// the body each names, the default body, and its tunnels.
 	Select *Select `json:"select,omitempty"`
+	// Loop is what a for or while loop says about its terminals: one entry per terminal of the frame.
+	Loop []LoopTerm `json:"loop,omitempty"`
 	// CpdMode is a compound arithmetic node's mode, the second byte of its object flags, and HasCpdMode
 	// says the node had flags. 8, 10 and 11 are Add, And and Or (see cpdFn).
-	CpdMode    int  `json:"cpdMode,omitempty"`
-	HasCpdMode bool `json:"hasCpdMode,omitempty"`
+	// Default is what a front panel control starts with, read by DefaultKind ("number", "bool", "string" or
+	// "array", DefaultElem the items of an array), when the file gives it in a form this reader reads.
+	Default     any    `json:"default,omitempty"`
+	DefaultKind string `json:"defaultKind,omitempty"`
+	DefaultElem string `json:"defaultElem,omitempty"`
+	CpdMode     int    `json:"cpdMode,omitempty"`
+	HasCpdMode  bool   `json:"hasCpdMode,omitempty"`
 }
 
 // SelRange is a run of selector values and the body that runs for them. A type of 0 is a single
@@ -71,6 +81,20 @@ type SelRange struct {
 	StartType int   `json:"startType,omitempty"`
 	EndType   int   `json:"endType,omitempty"`
 	Body      int   `json:"body"`
+}
+
+// LoopTerm is one terminal on the frame of a loop. Kind is the class of its data object (lMax the count,
+// lCnt the iteration terminal, lTst the condition, lSR and rSR the two sides of a shift register, lpTun a tunnel),
+// DCO its uid, Outer the terminal on the outside of the frame. Mode is a tunnel's mode flag (tag 607: 1 indexes
+// the array on the way in or out, 2 concatenates). Pair is the right shift register a left one belongs to.
+type LoopTerm struct {
+	Kind    string `json:"kind"`
+	DCO     int32  `json:"dco"`
+	Outer   int32  `json:"outer"`
+	Mode    int    `json:"mode,omitempty"`
+	HasMode bool   `json:"hasMode,omitempty"`
+	Pair    int32  `json:"pair,omitempty"`
+	Type    int    `json:"type,omitempty"`
 }
 
 // Tunnel is one tunnel of a structure: the terminal on the outside of its frame, and the terminal it
@@ -224,6 +248,7 @@ func (b *builder) node(n *hnode) *Node {
 		var dco *hnode
 		if d := t.field(tagDCO); d != nil {
 			dco = b.resolve(d)
+			tm.DCO = dco.uid()
 			if id, ok := dco.field(tagTypeDesc).int(); ok {
 				if td := b.types.heapType(id); td != nil {
 					tm.Type = td.code
@@ -247,6 +272,16 @@ func (b *builder) node(n *hnode) *Node {
 					if out.Label == "" {
 						out.Label = textOf(f)
 					}
+					if tid, ok := f.field(tagTypeDesc).int(); ok {
+						td := b.types.fpType(tid, out.Label)
+						if dv := f.field(tagFPDefault); dv != nil {
+							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
+								out.Default, out.DefaultKind, out.DefaultElem = v, k, e
+							}
+						} else if v, k, ok := zeroDefault(td); ok {
+							out.Default, out.DefaultKind = v, k
+						}
+					}
 				}
 			}
 		}
@@ -255,6 +290,28 @@ func (b *builder) node(n *hnode) *Node {
 		}
 		out.Terms = append(out.Terms, tm)
 		b.owner[t.uid()] = out
+	}
+	if out.Class == "forLoop" || out.Class == "whileLoop" {
+		for _, t := range b.elements(n.field(tagTermList)) {
+			d := t.field(tagDCO)
+			if d == nil {
+				continue
+			}
+			dco := b.resolve(d)
+			lt := LoopTerm{Kind: className(dco), DCO: dco.uid(), Outer: t.uid()}
+			if m, ok := dco.field(tagTunnelMode).int(); ok {
+				lt.Mode, lt.HasMode = int(m), true
+			}
+			if p := dco.field(tagPairedSR); p != nil {
+				lt.Pair = p.uid()
+			}
+			if id, ok := dco.field(tagTypeDesc).int(); ok {
+				if td := b.types.heapType(id); td != nil {
+					lt.Type = td.code
+				}
+			}
+			out.Loop = append(out.Loop, lt)
+		}
 	}
 	if out.Class == "select" && n.field(tagDiagramList) != nil {
 		out.Select = b.selectOf(n)
@@ -318,6 +375,18 @@ func (b *builder) constant(n *Node, dco *hnode) {
 		return
 	}
 	sz, known := size[td.code]
+	if known && len(c) == sz+1 {
+		// LabVIEW writes a constant that is zero with one byte more than its type; every such constant in NI's
+		// icon editor and example VIs (about 1,900 VIs) is all zero bytes
+		zero := true
+		for _, x := range c {
+			zero = zero && x == 0
+		}
+		if !zero {
+			return
+		}
+		c = c[:sz]
+	}
 	if !known || len(c) != sz {
 		return
 	}
@@ -520,6 +589,16 @@ func (b *builder) termNode(t *hnode, whole *Node) *Node {
 						n.PanelKind = className(dd)
 					}
 					n.Label = textOf(f)
+					if tid, ok := f.field(tagTypeDesc).int(); ok {
+						td := b.types.fpType(tid, n.Label)
+						if dv := f.field(tagFPDefault); dv != nil {
+							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
+								n.Default, n.DefaultKind, n.DefaultElem = v, k, e
+							}
+						} else if v, k, ok := zeroDefault(td); ok {
+							n.Default, n.DefaultKind = v, k
+						}
+					}
 				}
 			}
 		} else if d := t.field(tagDCO); d != nil {

@@ -1,0 +1,112 @@
+package diagram
+
+import (
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/HotLoop-io/hotloop-flow/internal/engine"
+	"github.com/HotLoop-io/hotloop-flow/internal/vi"
+)
+
+// The LabVIEW example VIs ship with LabVIEW (and are NI's, so they are not in this repository). Set
+// HOTLOOP_LABVIEW_EXAMPLES to LabVIEW's examples folder to run these (labview-install.sh keeps one on The Beast).
+func labviewExample(t *testing.T, rel string) []byte {
+	t.Helper()
+	dir := os.Getenv("HOTLOOP_LABVIEW_EXAMPLES")
+	if dir == "" {
+		t.Skip("HOTLOOP_LABVIEW_EXAMPLES is not set")
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+// A whole LabVIEW VI with a for loop, imported from its file and run. Parallel For Loop Reduction.vi sums a
+// 10,000 element array twice: in a for loop whose array comes in through an indexing tunnel and whose running
+// total is a shift register that starts from a constant, and with Add Array Elements. It then compares the two
+// within a tolerance control (1E-8) and lights Sums Match. Run in LabVIEW 2026 Q3 on The Beast the indicator is
+// green, and the front panel's array starts with 30.8357, 20.4874, 38.3014, 50.3701 and 40.2985, which is what
+// the importer reads. Here the loop's total must be the sum of the array and the indicator must be true.
+func TestAWholeRealVIWithAForLoopImportsAndRuns(t *testing.T) {
+	raw := labviewExample(t, "Structures/Parallel For Loop/Parallel For Loop Reduction.vi")
+	in, err := vi.Read(raw, "Reduction.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flows := in.Flows()
+	var arr []any
+	loops := 0
+	for _, n := range flows {
+		if n["type"] == "dia-for" {
+			loops++
+		}
+		if n["label"] == "Array" && n["type"] == "dia-control" {
+			if err := json.Unmarshal([]byte(n["default"].(string)), &arr); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n["label"] == "Tolerance" && n["default"] != "1e-08" {
+			t.Errorf("tolerance default %v, want 1e-08 as LabVIEW shows (1E-8)", n["default"])
+		}
+	}
+	if loops != 1 {
+		t.Fatalf("%d for loops came across as loops that run, want 1", loops)
+	}
+	if len(arr) != 10000 {
+		t.Fatalf("the array has %d elements, want 10000", len(arr))
+	}
+	for i, want := range []float64{30.8357, 20.4874, 38.3014, 50.3701, 40.2985} {
+		if got := arr[i].(float64); math.Abs(got-want) > 5e-5 {
+			t.Errorf("array[%d] = %v, LabVIEW shows %v", i, got, want)
+		}
+	}
+	sum := 0.0
+	for _, v := range arr {
+		sum += v.(float64)
+	}
+	b, _ := json.Marshal(flows)
+	parsed, err := engine.ParseFlows(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(nil)
+	t.Cleanup(m.Close)
+	m.Apply(parsed)
+	d, ok := m.Diagram("vi-reduction-bd")
+	if !ok {
+		t.Fatal("no diagram")
+	}
+	for _, p := range d.Problems {
+		t.Fatalf("a problem on a VI that should run whole: %s", p)
+	}
+	r, err := m.Start("vi-reduction-bd", StartOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.Done()
+	if st, err := r.State(); st != StateDone {
+		t.Fatalf("state %s, %v", st, err)
+	}
+	var match, loopSum any
+	for k, v := range r.WireValues() {
+		// the loop's result leaves its shift register port sr1; the wire into that port starts it
+		if i := strings.Index(k, ".sr1>"); i >= 0 {
+			loopSum = v.Last
+		}
+		if strings.HasSuffix(k, ".value") && v.Last == true {
+			match = v.Last
+		}
+	}
+	if match != true {
+		t.Errorf("Sums Match is %v, LabVIEW shows it lit", match)
+	}
+	if got, _ := loopSum.(float64); math.Abs(got-sum) > 1e-6 {
+		t.Errorf("the loop's total is %v, the array's sum is %v", loopSum, sum)
+	}
+}
