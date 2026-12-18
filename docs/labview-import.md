@@ -63,7 +63,11 @@ Said in the dialog, every time:
   kinds FlowLab has no control for,
 * the front panel's layout, fonts and colors, the icon and the connector pane's
   pattern,
-* the contents of the VIs it calls. Each is another file: import it too.
+* the contents of the VIs it calls. Each is another file: import it too. The one exception is a VI
+  that ships with LabVIEW and FlowLab runs itself: Color to RGB.vi (red, green and blue of a 32 bit color,
+  its output terminals read from Get Grayscale Value, which weighs them by the BT.709 weights). Get Grayscale
+  Value imports whole and runs: pure red answers 54, green 182, blue 18, white 255. Any other call stays a
+  LabVIEW node and stops the diagram.
 
 ## How the diagram is read
 

@@ -138,6 +138,22 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
+			case n.Class == "iUse" && libVIWiresOK(n, input, src, dst):
+				l, _ := libVIOf(n)
+				ln.typ = "dia-lvfn"
+				ln.name = strings.TrimSpace(n.Label)
+				ln.extra["fn"] = l.fn
+				var ins, outs []string
+				for i, slot := range l.in {
+					ln.ins = append(ln.ins, libTerm(n, slot, true, input, i))
+					ins = append(ins, fmt.Sprintf("in%d", i+1))
+				}
+				for i, slot := range l.out {
+					ln.outs = append(ln.outs, libTerm(n, slot, false, input, i))
+					outs = append(outs, fmt.Sprintf("out%d", i+1))
+				}
+				ln.extra["inputs"] = strings.Join(ins, ",")
+				ln.extra["outputs"] = strings.Join(outs, ",")
 			case n.Class == "cpdArith" && cpdFn(n, input) != "":
 				ln.typ = "dia-lvfn"
 				ln.name = "Compound Arithmetic"
@@ -401,6 +417,11 @@ func cpdFn(n *Node, input func(Term) bool) string {
 		return ""
 	}
 	return fn
+}
+
+func libVIWiresOK(n *Node, input func(Term) bool, src, dst map[int32]bool) bool {
+	l, ok := libVIOf(n)
+	return ok && libVIWires(n, l, input, func(t Term) bool { return src[t.UID] || dst[t.UID] })
 }
 
 func hasPrimFn(id int64) bool { _, ok := primFns[id]; return ok }
