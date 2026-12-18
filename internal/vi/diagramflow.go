@@ -424,33 +424,33 @@ func portsOf(n *Node, name string, input func(Term) bool) (ins, outs []int32) {
 	return
 }
 
-// cpdFn is the FlowLab function a compound arithmetic node runs, or "". The mode is a byte of the node's
-// flags and NI's reference names five modes (Add, Multiply, And, Or, Xor) but not their numbers. Three
-// are proven against real VIs of NI's icon editor and nothing else is read:
-//   - 8 is Add: Get Grayscale Value's three weighted channels (0.2126, 0.7152, 0.0722, the weights its
-//     description names) go into one, and every terminal of those nodes is a number;
-//   - 10 is And: Replace Color's "Greater Or Equal To 0?" and "Less?" feed one, the bounds test of a
-//     pixel against the picture, and every terminal is a boolean;
-//   - 11 is Or: Check for Changes feeds its "Not Equal?" results into one and names the output
-//     "Have Changes", and every terminal is a boolean.
-//
-// 9 and 12 would be Multiply and Xor by the order of NI's list, and no VI of the corpus uses them, so
-// they stay LabVIEW nodes until one can be checked. An inverted input (bit 0 of a terminal's flags
-// makes Add subtract and And and Or invert it) is not read either, and a node with one stays a
-// LabVIEW node, as does a node with a terminal of any type but a plain number (Add) or a boolean.
+// cpdFn is the FlowLab function a compound arithmetic node runs, or "". The mode is the low three bits of the
+// first byte of the node's flags and follows the order of the modes in LabVIEW's Change Mode menu: 0 Add,
+// 1 Multiply, 2 And, 3 Or, 4 Xor. Files saved by LabVIEW 20 set bit 3 as well (Add is 8, And 10, Or 11 in NI's
+// icon editor, where each was confirmed on a real VI), and files saved by 2026 Q3 do not: a Multiply and an Xor
+// built in LabVIEW 2026 Q3 on The Beast (CompoundMultiply.vi, CompoundXor.vi) read 1 and 4, which with the older
+// files' 9 and 12 fixes the table. An inverted input (bit 0 of a terminal's flags makes Add subtract and the
+// others invert it) is not read, and a node with one stays a LabVIEW node, as does a node with a terminal of
+// any type but a plain number (Add and Multiply) or a boolean (And, Or and Xor).
 func cpdFn(n *Node, input func(Term) bool) string {
 	if !n.HasCpdMode {
 		return ""
 	}
 	var fn string
+	numeric := func(c int) bool { return c >= tdInt8 && c <= tdFloat64 }
+	boolean := func(c int) bool { return c == tdBoolean }
 	var okType func(int) bool
-	switch n.CpdMode {
-	case 8:
-		fn, okType = "cpd_add", func(c int) bool { return c >= tdInt8 && c <= tdFloat64 }
-	case 10:
-		fn, okType = "cpd_and", func(c int) bool { return c == tdBoolean }
-	case 11:
-		fn, okType = "cpd_or", func(c int) bool { return c == tdBoolean }
+	switch n.CpdMode & 7 {
+	case 0:
+		fn, okType = "cpd_add", numeric
+	case 1:
+		fn, okType = "cpd_multiply", numeric
+	case 2:
+		fn, okType = "cpd_and", boolean
+	case 3:
+		fn, okType = "cpd_or", boolean
+	case 4:
+		fn, okType = "cpd_xor", boolean
 	default:
 		return ""
 	}

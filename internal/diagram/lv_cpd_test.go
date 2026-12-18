@@ -3,6 +3,7 @@ package diagram
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/HotLoop-io/hotloop-flow/internal/engine"
@@ -198,6 +199,72 @@ func TestAWholeRealVIImportedFromItsFileRuns(t *testing.T) {
 		got, _ := lastOn(t, r, "vi-get-grayscale-value-bd/vi-get-grayscale-value-bd-n95.out1>vi-get-grayscale-value-bd-n39.value").(float64)
 		if got != c.want {
 			t.Errorf("color %s: grayscale value %v, want %v", c.color, got, c.want)
+		}
+	}
+}
+
+// A Multiply and an Xor compound arithmetic node, each built in LabVIEW 2026 Q3 on The Beast
+// (internal/vi/testdata/CompoundMultiply.vi and CompoundXor.vi). Multiply takes the constants 3 and 4 and
+// LabVIEW's indicator shows 12. Xor takes True and False and LabVIEW's indicator is lit. The node's mode byte
+// in the files is 1 and 4, which with the 9 and 12 of the older files makes the modes the order of LabVIEW's
+// Change Mode menu (Add, Multiply, And, Or, Xor).
+func TestCompoundMultiplyAndXorBuiltInLabVIEWAnswerAsLabVIEWDoes(t *testing.T) {
+	for _, c := range []struct {
+		file, fn string
+		want     any
+	}{{"CompoundMultiply.vi", "cpd_multiply", 12.0}, {"CompoundXor.vi", "cpd_xor", true}} {
+		raw, err := os.ReadFile("../vi/testdata/" + c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in, err := vi.Read(raw, "x.vi")
+		if err != nil {
+			t.Fatal(err)
+		}
+		flows := in.Flows()
+		found := false
+		for _, n := range flows {
+			if n["fn"] == c.fn {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("%s: the compound node did not come across as %s", c.file, c.fn)
+		}
+		b, _ := json.Marshal(flows)
+		parsed, err := engine.ParseFlows(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := NewManager(nil)
+		t.Cleanup(m.Close)
+		m.Apply(parsed)
+		d, ok := m.Diagram("vi-x-bd")
+		if !ok {
+			t.Fatal("no diagram")
+		}
+		for _, p := range d.Problems {
+			t.Fatalf("%s: %s", c.file, p)
+		}
+		r, err := m.Start("vi-x-bd", StartOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-r.Done()
+		if st, err := r.State(); st != StateDone {
+			t.Fatalf("%s: state %s, %v", c.file, st, err)
+		}
+		hit := false
+		for k, v := range r.WireValues() {
+			if strings.HasSuffix(k, ".value") && strings.Contains(k, ".out1>") {
+				hit = true
+				if v.Last != c.want {
+					t.Errorf("%s: the indicator holds %v, LabVIEW shows %v", c.file, v.Last, c.want)
+				}
+			}
+		}
+		if !hit {
+			t.Errorf("%s: nothing reached the indicator", c.file)
 		}
 	}
 }
