@@ -110,3 +110,51 @@ func TestAWholeRealVIWithAForLoopImportsAndRuns(t *testing.T) {
 		t.Errorf("the loop's total is %v, the array's sum is %v", loopSum, sum)
 	}
 }
+
+// A VI Fireball built in LabVIEW 2026 Q3 for this test (internal/vi/testdata/ForLoopIndex.vi): a for loop that
+// runs N = 5 times and sends the iteration terminal i out through an indexing tunnel to an array indicator.
+// In LabVIEW on The Beast the indicator holds 0 at index 0 and 4 at index 4, so it is [0 1 2 3 4]. Imported
+// from the file the loop is a for loop that runs and the indicator gets the same array.
+func TestAForLoopVIBuiltInLabVIEWRunsAsItDoesThere(t *testing.T) {
+	raw, err := os.ReadFile("../vi/testdata/ForLoopIndex.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := vi.Read(raw, "x.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(in.Flows())
+	parsed, err := engine.ParseFlows(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(nil)
+	t.Cleanup(m.Close)
+	m.Apply(parsed)
+	d, ok := m.Diagram("vi-x-bd")
+	if !ok {
+		t.Fatal("no diagram")
+	}
+	for _, p := range d.Problems {
+		t.Fatalf("a problem on a VI that should run whole: %s", p)
+	}
+	r, err := m.Start("vi-x-bd", StartOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.Done()
+	if st, err := r.State(); st != StateDone {
+		t.Fatalf("state %s, %v", st, err)
+	}
+	var got any
+	for k, v := range r.WireValues() {
+		if strings.Contains(k, ".collected>") {
+			got = v.Last
+		}
+	}
+	g, _ := json.Marshal(got)
+	if string(g) != "[0,1,2,3,4]" {
+		t.Errorf("the array indicator holds %s, LabVIEW shows 0 at index 0 and 4 at index 4", g)
+	}
+}

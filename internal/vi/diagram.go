@@ -278,8 +278,8 @@ func (b *builder) node(n *hnode) *Node {
 							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
 								out.Default, out.DefaultKind, out.DefaultElem = v, k, e
 							}
-						} else if v, k, ok := zeroDefault(td); ok {
-							out.Default, out.DefaultKind = v, k
+						} else if v, k, e, ok := zeroDefaultElem(b.types, td); ok {
+							out.Default, out.DefaultKind, out.DefaultElem = v, k, e
 						}
 					}
 				}
@@ -311,6 +311,10 @@ func (b *builder) node(n *hnode) *Node {
 				}
 			}
 			out.Loop = append(out.Loop, lt)
+		}
+		// the iteration terminal is a child of the loop itself, not one of its listed terminals
+		if c := n.field(tagIterTerm); c != nil {
+			out.Loop = append(out.Loop, LoopTerm{Kind: className(c), DCO: c.uid()})
 		}
 	}
 	if out.Class == "select" && n.field(tagDiagramList) != nil {
@@ -595,8 +599,8 @@ func (b *builder) termNode(t *hnode, whole *Node) *Node {
 							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
 								n.Default, n.DefaultKind, n.DefaultElem = v, k, e
 							}
-						} else if v, k, ok := zeroDefault(td); ok {
-							n.Default, n.DefaultKind = v, k
+						} else if v, k, e, ok := zeroDefaultElem(b.types, td); ok {
+							n.Default, n.DefaultKind, n.DefaultElem = v, k, e
 						}
 					}
 				}
