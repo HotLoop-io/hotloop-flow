@@ -216,3 +216,49 @@ func TestWhileLoopsBuiltInLabVIEWStopWhereLabVIEWStopsThem(t *testing.T) {
 		}
 	}
 }
+
+// A for loop with a shift register, built in LabVIEW 2026 Q3 (internal/vi/testdata/ForLoopShiftRegister.vi): N is
+// 5, the register starts at 0 and each pass adds i to it, and the register's value after the loop goes to an
+// indicator. LabVIEW on The Beast shows 10 (0+1+2+3+4).
+func TestAForLoopWithAShiftRegisterBuiltInLabVIEWGivesLabVIEWsTotal(t *testing.T) {
+	raw, err := os.ReadFile("../vi/testdata/ForLoopShiftRegister.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := vi.Read(raw, "x.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(in.Flows())
+	parsed, err := engine.ParseFlows(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(nil)
+	t.Cleanup(m.Close)
+	m.Apply(parsed)
+	d, ok := m.Diagram("vi-x-bd")
+	if !ok {
+		t.Fatal("no diagram")
+	}
+	for _, p := range d.Problems {
+		t.Fatalf("a problem on a VI that should run whole: %s", p)
+	}
+	r, err := m.Start("vi-x-bd", StartOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.Done()
+	if st, err := r.State(); st != StateDone {
+		t.Fatalf("state %s, %v", st, err)
+	}
+	var got any
+	for k, v := range r.WireValues() {
+		if strings.Contains(k, ".sr1>") {
+			got = v.Last
+		}
+	}
+	if g, _ := got.(float64); g != 10 {
+		t.Errorf("the register leaves the loop holding %v, LabVIEW shows 10", got)
+	}
+}
