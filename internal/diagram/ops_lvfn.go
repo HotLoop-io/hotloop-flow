@@ -185,6 +185,44 @@ func lvCompoundAdd(in []any) ([]any, error) {
 	return []any{acc}, nil
 }
 
+func lvCompoundMultiply(in []any) ([]any, error) {
+	var acc any
+	for _, v := range in {
+		if v == nil {
+			continue
+		}
+		if acc == nil {
+			acc = v
+			continue
+		}
+		r, err := broadcast(acc, v, func(a, b float64) float64 { return a * b })
+		if err != nil {
+			return nil, err
+		}
+		acc = r
+	}
+	if acc == nil {
+		return nil, fmt.Errorf("no input is wired")
+	}
+	return []any{acc}, nil
+}
+
+// Xor of several booleans is true when an odd number are true.
+func lvCompoundXor(in []any) ([]any, error) {
+	wired, acc := false, false
+	for _, v := range in {
+		if v == nil {
+			continue
+		}
+		wired = true
+		acc = acc != truthy(v)
+	}
+	if !wired {
+		return nil, fmt.Errorf("no input is wired")
+	}
+	return []any{acc}, nil
+}
+
 func lvCompoundBool(and bool) lvfn {
 	return func(in []any) ([]any, error) {
 		wired, acc := false, and
@@ -219,7 +257,9 @@ func lvColorToRGB(in []any) ([]any, error) {
 var lvfns = map[string]lvfn{
 	"color_to_rgb": lvColorToRGB,
 	"cpd_add":      lvCompoundAdd,
+	"cpd_multiply": lvCompoundMultiply,
 	"cpd_and":      lvCompoundBool(true),
+	"cpd_xor":      lvCompoundXor,
 	"cpd_or":       lvCompoundBool(false),
 	"add":          lvArith(func(x, y float64) float64 { return x + y }),
 	"subtract":     lvArith(func(x, y float64) float64 { return x - y }),

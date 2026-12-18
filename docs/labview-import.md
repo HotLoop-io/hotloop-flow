@@ -61,14 +61,11 @@ Said in the dialog, every time:
   before, and stops the diagram until you replace it. A boolean selector reads 0 and 1 in the file,
   and the structure answers to 0, 1, false and true. A selector that is an error cluster does not
   run: FlowLab's case structure takes a boolean, a number or a string,
-* a compound arithmetic node that is not an Add, And or Or whose every terminal is a plain number (Add) or
-  boolean (And, Or) and none inverted. The mode is a byte of the node's flags, and NI's reference names
-  the modes but not their numbers. 8 (Add), 10 (And) and 11 (Or) are confirmed against real VIs of NI's icon
-  editor (Get Grayscale Value, Replace Color, Check for Changes); 9 and 12 would be Multiply and Xor by the order
-  of NI's list and no VI to check them on exists, so those nodes arrive as LabVIEW nodes and stop the diagram,
-* a for loop with a count wired together with an indexing input, a concatenating or conditional tunnel, a stop
-  condition on the loop, or a count read inside the body, and a while loop with an indexing tunnel: those stay
-  LabVIEW nodes,
+* a compound arithmetic node with an inverted input, or a terminal that is not a plain number (Add, Multiply) or
+  boolean (And, Or, Xor). The mode is the low three bits of a byte of the node's flags, in the order of LabVIEW's Change
+  Mode menu: 0 Add, 1 Multiply, 2 And, 3 Or, 4 Xor (LabVIEW 20 also sets bit 3, so its Add is 8). Add, And and Or were
+  confirmed on NI's icon editor VIs, and Multiply (12 from 3 and 4) and Xor (True and False) on VIs built in LabVIEW
+  2026 Q3,
 * the settings inside the other nodes,
 * the front panel controls' ranges and number formats, and the kinds FlowLab has no control for (a control's
   starting value does come across, for numbers, booleans, text and one dimensional arrays of numbers or booleans),
