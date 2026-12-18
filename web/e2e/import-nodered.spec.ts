@@ -40,7 +40,7 @@ test('a Node-RED example imports through the dialog, deploys, and prints what No
   expect(readFileSync(example, 'utf8')).toContain('Hello World!');
 });
 
-const vi = path.resolve(here, '..', '..', 'internal', 'vi', 'testdata', 'Get_Grayscale_Value.vi');
+const vi = path.resolve(here, '..', '..', 'internal', 'vi', 'testdata', 'Test_Split_Text_into_Words.vi');
 
 test('a LabVIEW VI imports through the dialog and lists what did not come across before anything is added', async ({ page, request }) => {
   await seed(request, threeNodes());
@@ -49,7 +49,7 @@ test('a LabVIEW VI imports through the dialog and lists what did not come across
   await page.locator('[data-test="import-file"]').setInputFiles(vi);
   const list = page.locator('[data-test="import-unmapped"]');
   await expect(list).toContainText('call(s) of other VIs');
-  await expect(list).toContainText('Color to RGB.vi');
+  await expect(list).toContainText('Split Text Into Words.vi');
   await page.screenshot({ path: 'shots/import-vi-1-dialog.png' });
   // Nothing has been added yet.
   await expect(allNodes(page)).toHaveCount(3);
