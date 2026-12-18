@@ -29,6 +29,9 @@ and an agent has it as the `import_vi` tool. Reading a VI saves and deploys noth
     the type's zero when none is wired) and comes out as the value the body last handed on, a plain tunnel in is an
     input and a plain tunnel out is the value of the last pass, an indexing output tunnel is the array the loop
     collects, and the iteration terminal counts from 0,
+  * a while loop as a while loop that runs, its condition terminal read both ways (Stop if True ends the loop when
+    the value is true, Continue if True keeps it going while the value is true), with shift registers and plain
+    tunnels as for a for loop,
   * a case structure with number or boolean cases as a case structure that runs: the selector,
     the values each body answers to (a range such as 300 to 399 is written out value by value),
     the default body, each tunnel as an input or a result by the way its wires run, and each
@@ -64,7 +67,8 @@ Said in the dialog, every time:
   editor (Get Grayscale Value, Replace Color, Check for Changes); 9 and 12 would be Multiply and Xor by the order
   of NI's list and no VI to check them on exists, so those nodes arrive as LabVIEW nodes and stop the diagram,
 * a for loop with a count wired together with an indexing input, a concatenating or conditional tunnel, a stop
-  condition on the loop, or a count read inside the body, and every while loop: those stay LabVIEW nodes,
+  condition on the loop, or a count read inside the body, and a while loop with an indexing tunnel: those stay
+  LabVIEW nodes,
 * the settings inside the other nodes,
 * the front panel controls' ranges and number formats, and the kinds FlowLab has no control for (a control's
   starting value does come across, for numbers, booleans, text and one dimensional arrays of numbers or booleans),

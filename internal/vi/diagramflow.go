@@ -161,13 +161,16 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
-			case n.Class == "forLoop" && loopMappable(n, input, d.Wires):
+			case (n.Class == "forLoop" || n.Class == "whileLoop") && loopMappable(n, input, d.Wires):
 				lm, _ := loopMap(n, input, d.Wires)
 				tabN++
 				id := fmt.Sprintf("%s-body%d", slugID, tabN)
-				bl := fmt.Sprintf("%s for loop", label)
+				bl := fmt.Sprintf("%s loop", label)
 				emit(n.Bodies[0], id, clip(bl), true, lm.ends)
 				ln.typ = "dia-for"
+				if lm.while {
+					ln.typ = "dia-while"
+				}
 				ln.name = ""
 				ln.extra["body"] = id
 				ln.extra["carried"] = strings.Join(lm.carried, ",")

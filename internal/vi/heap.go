@@ -38,6 +38,7 @@ const (
 	tagTypeDesc     = 283 // OF__typeDesc
 	tagZPlaneList   = 303 // OF__zPlaneList
 	tagConstValue   = 589 // OF__ConstValue
+	tagCondTerm     = 415 // a while loop's condition terminal
 	tagIterTerm     = 137 // OF__lCnt: a loop's iteration terminal
 	tagPairedSR     = 216 // a left shift register names its right one
 	tagTunnelMode   = 607 // a loop tunnel's mode: 1 indexes, 2 concatenates, none is the plain tunnel

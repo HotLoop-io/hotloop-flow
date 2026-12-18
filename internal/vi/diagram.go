@@ -316,6 +316,15 @@ func (b *builder) node(n *hnode) *Node {
 		if c := n.field(tagIterTerm); c != nil {
 			out.Loop = append(out.Loop, LoopTerm{Kind: className(c), DCO: c.uid()})
 		}
+		// so is a while loop's condition terminal, whose flags say whether true stops the loop (bit 16 set, the
+		// default) or keeps it going: read from a loop built in LabVIEW both ways
+		if c := n.field(tagCondTerm); c != nil {
+			lt := LoopTerm{Kind: className(c), DCO: c.uid()}
+			if f, ok := c.field(tagObjFlags).int(); ok && f&0x10000 != 0 {
+				lt.Mode = 1
+			}
+			out.Loop = append(out.Loop, lt)
+		}
 	}
 	if out.Class == "select" && n.field(tagDiagramList) != nil {
 		out.Select = b.selectOf(n)

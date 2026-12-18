@@ -19,6 +19,7 @@ type loopMapping struct {
 	inNames []string
 	outName []string
 	ends    map[int32]bodyEnd
+	while   bool
 }
 
 func loopMappable(n *Node, input func(Term) bool, wires []Wire) bool {
@@ -41,9 +42,10 @@ func zeroOf(code int) (any, bool) {
 }
 
 func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) {
-	if n.Class != "forLoop" || len(n.Bodies) != 1 || len(n.Loop) == 0 {
+	if (n.Class != "forLoop" && n.Class != "whileLoop") || len(n.Bodies) != 1 || len(n.Loop) == 0 {
 		return nil, false
 	}
+	while := n.Class == "whileLoop"
 	body := n.Bodies[0]
 	src, dst := wireEnds(wires)
 	bsrc, bdst := wireEnds(body.Wires)
@@ -57,7 +59,8 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 	for _, t := range n.Loop {
 		byDCO[t.DCO] = t
 	}
-	lm := &loopMapping{ends: map[int32]bodyEnd{}, start: map[string]any{}}
+	lm := &loopMapping{ends: map[int32]bodyEnd{}, start: map[string]any{}, while: while}
+	hasStop := false
 	used := map[int32]bool{} // inner terminals handled
 	var collectedOuter int32
 	hasCollected, hasItems, hasN := false, false, false
@@ -84,6 +87,19 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 				}
 				lm.ends[in] = bodyEnd{name: "iter", in: true}
 			}
+			used[in] = true
+		case "lTst":
+			// the condition terminal of a while loop: its inner terminal takes the wire, and the flag on the
+			// terminal says whether a true stops the loop (the default) or keeps it going
+			if !while || in == 0 || !bdst[in] || hasStop {
+				return nil, false
+			}
+			hasStop = true
+			name := "continue"
+			if t.Mode == 1 {
+				name = "stop"
+			}
+			lm.ends[in] = bodyEnd{name: name, in: false}
 			used[in] = true
 		case "parForWorkers":
 			if wiredInside || dst[t.Outer] || src[t.Outer] {
@@ -123,7 +139,7 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 			switch {
 			case dst[t.Outer] && !src[t.Outer]:
 				// an input
-				if t.HasMode && t.Mode == 1 {
+				if t.HasMode && t.Mode == 1 && !while {
 					if hasItems || in == 0 || !bsrc[in] && wiredInside {
 						return nil, false
 					}
@@ -149,7 +165,7 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 				if in == 0 || !bdst[in] {
 					return nil, false
 				}
-				if t.HasMode && t.Mode == 1 {
+				if t.HasMode && t.Mode == 1 && !while {
 					if hasCollected {
 						return nil, false
 					}
@@ -178,11 +194,17 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 			used[in] = true
 		}
 	}
-	if hasN && hasItems {
-		return nil, false
-	}
-	if !hasN && !hasItems {
-		return nil, false
+	if while {
+		if !hasStop || hasN || hasItems || hasCollected {
+			return nil, false
+		}
+	} else {
+		if hasN && hasItems {
+			return nil, false
+		}
+		if !hasN && !hasItems {
+			return nil, false
+		}
 	}
 	if hasN {
 		lm.ports = append(lm.ports, "n")
@@ -192,10 +214,12 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 	lm.outs = append(lm.outs, carriedOuts...)
 	lm.outs = append(lm.outs, results...)
 	slot := int32(-1000000 - 10*n.UID)
-	if hasCollected {
-		lm.outs = append(lm.outs, collectedOuter)
-	} else {
-		lm.outs = append(lm.outs, slot)
+	if !while {
+		if hasCollected {
+			lm.outs = append(lm.outs, collectedOuter)
+		} else {
+			lm.outs = append(lm.outs, slot)
+		}
 	}
 	lm.outs = append(lm.outs, slot-1, slot-2) // iterations, err
 	return lm, true

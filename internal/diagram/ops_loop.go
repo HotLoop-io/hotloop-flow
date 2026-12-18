@@ -43,6 +43,11 @@ func init() {
 		New: func(raw map[string]any) (Op, error) {
 			name := strProp(raw, "name", "")
 			return opFunc(func(_ context.Context, rc *Ctx, in map[string]any) (map[string]any, error) {
+				if name == "continue" {
+					// LabVIEW's "Continue if True": the loop goes on while the value is true
+					rc.Emit("stop", !truthy(in["value"]))
+					return nil, nil
+				}
 				rc.Emit(name, in["value"])
 				return nil, nil
 			}), nil
@@ -273,7 +278,7 @@ func checkLoop(isFor bool) func(*Set, *Diagram, *DNode) []Problem {
 			}
 		}
 		var out []Problem
-		if !isFor && !outs["stop"] {
+		if !isFor && !outs["stop"] && !outs["continue"] {
 			out = append(out, Problem{Node: n.ID, Text: fmt.Sprintf("the body %q has no body out named stop, so the loop could never end", body.Label)})
 		}
 		for _, c := range splitList(strProp(n.Raw, "carried", "")) {
