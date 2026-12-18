@@ -206,24 +206,35 @@ func lvCompoundBool(and bool) lvfn {
 	}
 }
 
+// Color to RGB.vi: a 32 bit color is 0x00RRGGBB and the VI answers the three bytes, red first.
+func lvColorToRGB(in []any) ([]any, error) {
+	c, ok := num(in[0])
+	if !ok || c < 0 || c > math.MaxUint32 {
+		return nil, fmt.Errorf("%v is not a color", in[0])
+	}
+	v := uint32(c)
+	return []any{float64(v >> 16 & 0xff), float64(v >> 8 & 0xff), float64(v & 0xff)}, nil
+}
+
 var lvfns = map[string]lvfn{
-	"cpd_add":   lvCompoundAdd,
-	"cpd_and":   lvCompoundBool(true),
-	"cpd_or":    lvCompoundBool(false),
-	"add":       lvArith(func(x, y float64) float64 { return x + y }),
-	"subtract":  lvArith(func(x, y float64) float64 { return x - y }),
-	"multiply":  lvArith(func(x, y float64) float64 { return x * y }),
-	"divide":    lvArith(func(x, y float64) float64 { return x / y }),
-	"increment": lvUnary(func(x float64) float64 { return x + 1 }),
-	"decrement": lvUnary(func(x float64) float64 { return x - 1 }),
-	"negate":    lvUnary(func(x float64) float64 { return -x }),
-	"abs":       lvUnary(math.Abs),
-	"floor":     lvUnary(math.Floor),
-	"ceil":      lvUnary(math.Ceil),
-	"round":     lvUnary(roundHalfEven),
-	"to_int32":  lvUnary(func(x float64) float64 { return math.Max(math.MinInt32, math.Min(math.MaxInt32, roundHalfEven(x))) }),
-	"to_int16":  lvUnary(func(x float64) float64 { return math.Max(math.MinInt16, math.Min(math.MaxInt16, roundHalfEven(x))) }),
-	"to_uint16": lvUnary(func(x float64) float64 { return math.Max(0, math.Min(math.MaxUint16, roundHalfEven(x))) }),
+	"color_to_rgb": lvColorToRGB,
+	"cpd_add":      lvCompoundAdd,
+	"cpd_and":      lvCompoundBool(true),
+	"cpd_or":       lvCompoundBool(false),
+	"add":          lvArith(func(x, y float64) float64 { return x + y }),
+	"subtract":     lvArith(func(x, y float64) float64 { return x - y }),
+	"multiply":     lvArith(func(x, y float64) float64 { return x * y }),
+	"divide":       lvArith(func(x, y float64) float64 { return x / y }),
+	"increment":    lvUnary(func(x float64) float64 { return x + 1 }),
+	"decrement":    lvUnary(func(x float64) float64 { return x - 1 }),
+	"negate":       lvUnary(func(x float64) float64 { return -x }),
+	"abs":          lvUnary(math.Abs),
+	"floor":        lvUnary(math.Floor),
+	"ceil":         lvUnary(math.Ceil),
+	"round":        lvUnary(roundHalfEven),
+	"to_int32":     lvUnary(func(x float64) float64 { return math.Max(math.MinInt32, math.Min(math.MaxInt32, roundHalfEven(x))) }),
+	"to_int16":     lvUnary(func(x float64) float64 { return math.Max(math.MinInt16, math.Min(math.MaxInt16, roundHalfEven(x))) }),
+	"to_uint16":    lvUnary(func(x float64) float64 { return math.Max(0, math.Min(math.MaxUint16, roundHalfEven(x))) }),
 
 	"equal":                 lvCompare(func(x, y float64) bool { return x == y }),
 	"not_equal":             lvCompare(func(x, y float64) bool { return x != y }),

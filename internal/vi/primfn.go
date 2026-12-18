@@ -65,7 +65,7 @@ func PrimFnNames() []string {
 	seen := map[string]bool{}
 	var out []string
 	// the compound arithmetic modes are read from the node, not from a primitive number (cpdFn)
-	for _, c := range []string{"cpd_add", "cpd_and", "cpd_or"} {
+	for _, c := range append([]string{"cpd_add", "cpd_and", "cpd_or"}, LibVIFnNames()...) {
 		seen[c] = true
 		out = append(out, c)
 	}

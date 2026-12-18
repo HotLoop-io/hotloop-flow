@@ -39,8 +39,10 @@ func TestImportVIAnswersWhatWasReadAndWhatWasNot(t *testing.T) {
 	if got.Info.Description != "Determine the gray scale value of a color." || len(got.Flows) < 3 || len(got.Unmapped) < 4 {
 		t.Errorf("answer = %s", out)
 	}
-	if !strings.Contains(strings.Join(got.Unmapped, "\n"), "wires") {
-		t.Errorf("unmapped does not say the wires: %v", got.Unmapped)
+	// a VI whose calls and structures FlowLab does not run says each stays on the diagram with its wires
+	res2, out2 := ts.do(t, "POST", "/flows/import-vi", tok, viBody(t, "Test_Split_Text_into_Words.vi"))
+	if res2.StatusCode != http.StatusOK || !strings.Contains(string(out2), "wires") {
+		t.Errorf("unmapped does not say the wires: %d %s", res2.StatusCode, out2)
 	}
 	if res, _ := ts.do(t, "GET", "/flows", tok, nil); res.StatusCode != http.StatusOK {
 		t.Fatal(res.StatusCode)

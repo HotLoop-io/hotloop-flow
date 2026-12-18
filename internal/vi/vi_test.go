@@ -98,9 +98,19 @@ func TestTheFlowsCarryWhatWasReadAndWhatWasNot(t *testing.T) {
 		t.Fatalf("flows = %v", f)
 	}
 	info, _ := f[1]["info"].(string)
-	for _, want := range []string{"Determine the gray scale value", "Color to RGB.vi", "Not imported:", "call(s) of other VIs"} {
+	for _, want := range []string{"Determine the gray scale value", "Color to RGB.vi", "Not imported:"} {
 		if !strings.Contains(info, want) {
 			t.Errorf("the note lacks %q:\n%s", want, info)
 		}
+	}
+	// its one call is of a VI that ships with LabVIEW and FlowLab runs, so it is not a call left over
+	if strings.Contains(info, "call(s) of other VIs") {
+		t.Errorf("Color to RGB.vi runs in FlowLab, but the note says it stops the diagram:\n%s", info)
+	}
+	// a call of a VI FlowLab does not have is still said, and stops the diagram
+	in2, _ := Read(load(t, "Test_Split_Text_into_Words.vi"), "Test Split Text into Words.vi")
+	info2, _ := in2.Flows()[1]["info"].(string)
+	if !strings.Contains(info2, "call(s) of other VIs") {
+		t.Errorf("the note lacks the calls of other VIs:\n%s", info2)
 	}
 }

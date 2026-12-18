@@ -147,3 +147,57 @@ func TestCompoundArithmeticAnswersAsLabVIEWDoes(t *testing.T) {
 		t.Error("a compound node with nothing wired answered")
 	}
 }
+
+// A whole real VI, imported from its file and run: Get Grayscale Value of NI's icon editor. Its one
+// call is of Color to RGB.vi, a VI that ships with LabVIEW, which FlowLab runs; every other node is a
+// primitive or constant of the file. The answer is the luma of the color by the weights the VI holds
+// (0.2126, 0.7152, 0.0722: ITU-R BT.709, the standard weights for red, green and blue), rounded to the
+// nearest, so pure red answers 54, pure green 182, pure blue 18 and white 255.
+func TestAWholeRealVIImportedFromItsFileRuns(t *testing.T) {
+	raw, err := os.ReadFile("../vi/testdata/Get_Grayscale_Value.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := vi.Read(raw, "Get Grayscale Value.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		color string
+		want  float64
+	}{{"16711680", 54}, {"65280", 182}, {"255", 18}, {"16777215", 255}, {"0", 0}} {
+		flows := in.Flows()
+		for _, n := range flows {
+			if n["type"] == "dia-control" {
+				n["default"] = c.color
+			}
+		}
+		b, _ := json.Marshal(flows)
+		parsed, err := engine.ParseFlows(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := NewManager(nil)
+		t.Cleanup(m.Close)
+		m.Apply(parsed)
+		d, ok := m.Diagram("vi-get-grayscale-value-bd")
+		if !ok {
+			t.Fatal("no diagram")
+		}
+		for _, p := range d.Problems {
+			t.Fatalf("a problem on a VI that should run whole: %s", p)
+		}
+		r, err := m.Start("vi-get-grayscale-value-bd", StartOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-r.Done()
+		if st, err := r.State(); st != StateDone {
+			t.Fatalf("color %s: state %s, %v", c.color, st, err)
+		}
+		got, _ := lastOn(t, r, "vi-get-grayscale-value-bd/vi-get-grayscale-value-bd-n95.out1>vi-get-grayscale-value-bd-n39.value").(float64)
+		if got != c.want {
+			t.Errorf("color %s: grayscale value %v, want %v", c.color, got, c.want)
+		}
+	}
+}

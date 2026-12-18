@@ -55,7 +55,8 @@ func TestAnImportedVIDiagramCompilesAndReportsOnlyItsLabVIEWNodes(t *testing.T) 
 				t.Errorf("%s: %d LabVIEW nodes and %d named problems", f, countType(d, "dia-lv"), named)
 			}
 		}
-		if lv == 0 {
+		// Get Grayscale Value has nothing left that FlowLab does not run (its call is of Color to RGB.vi)
+		if lv == 0 && !strings.HasSuffix(f, "Get_Grayscale_Value.vi") {
 			t.Errorf("%s: no LabVIEW node came across", f)
 		}
 	}
