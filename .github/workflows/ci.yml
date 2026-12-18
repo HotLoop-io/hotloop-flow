@@ -236,7 +236,7 @@ jobs:
         # skip reads as a pass. The S7 server is python-snap7 3.2.1 (MIT), a
         # server for the S7 protocol written in pure Python, built from
         # testdata/plant/s7. The EtherNet/IP server is ab_server from libplctag
-        # 2.7.2, built from testdata/plant/ethernetip at a pinned commit and
+        # 2.7.2, built from testdata/plant/ethernetip from the source kept in that folder (sha256 checked, nothing fetched) and
         # started with the tags the tests use. Both run as separate programs
         # and nothing from either is linked into Flow. The tags are lower case
         # because ab_server matches them with their case and the client sends
