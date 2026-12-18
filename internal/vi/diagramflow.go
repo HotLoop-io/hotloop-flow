@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -67,6 +68,10 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 			return t.Input
 		}
 		for _, n := range d.Nodes {
+			if body && ends != nil && n.Class == "term" && len(n.Terms) == 1 && ends[n.Terms[0].UID].name == "" && !src[n.Terms[0].UID] && !dst[n.Terms[0].UID] {
+				// a terminal of the loop's frame that nothing inside is wired to (the count, the worker count)
+				continue
+			}
 			ln := &lvNode{id: fmt.Sprintf("%s-n%d", tabID, n.UID), extra: map[string]any{}}
 			input := isInput
 			switch {
@@ -115,6 +120,24 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				ln.name = n.Label
 				ln.extra["label"] = n.Label
 				ln.extra["kind"] = panelKind(n)
+				if n.PanelKind == "indArr" {
+					ln.extra["elem"] = n.DefaultElem
+				}
+				if ln.typ == "dia-control" && n.Default != nil {
+					switch v := n.Default.(type) {
+					case string:
+						ln.extra["default"] = v
+					case []any, bool, float64:
+						if f, ok := v.(float64); ok {
+							ln.extra["default"] = strconv.FormatFloat(f, 'g', -1, 64)
+						} else if bl, ok := v.(bool); ok {
+							ln.extra["default"] = strconv.FormatBool(bl)
+						} else {
+							b, _ := json.Marshal(v)
+							ln.extra["default"] = string(b)
+						}
+					}
+				}
 				ln.ins, ln.outs = portsOf(n, "value", input)
 			case n.HasConst:
 				ln.typ = "dia-const"
@@ -138,6 +161,24 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
+			case n.Class == "forLoop" && loopMappable(n, input, d.Wires):
+				lm, _ := loopMap(n, input, d.Wires)
+				tabN++
+				id := fmt.Sprintf("%s-body%d", slugID, tabN)
+				bl := fmt.Sprintf("%s for loop", label)
+				emit(n.Bodies[0], id, clip(bl), true, lm.ends)
+				ln.typ = "dia-for"
+				ln.name = ""
+				ln.extra["body"] = id
+				ln.extra["carried"] = strings.Join(lm.carried, ",")
+				ln.extra["ins"] = strings.Join(lm.inNames, ",")
+				ln.extra["outs"] = strings.Join(lm.outName, ",")
+				if len(lm.start) > 0 {
+					sj, _ := json.Marshal(lm.start)
+					ln.extra["start"] = string(sj)
+				}
+				ln.ports = lm.ports
+				ln.ins, ln.outs = lm.ins, lm.outs
 			case n.Class == "iUse" && libVIWiresOK(n, input, src, dst):
 				l, _ := libVIOf(n)
 				ln.typ = "dia-lvfn"
@@ -337,6 +378,15 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 
 func panelType(n *Node) string {
 	switch n.PanelKind {
+	case "indArr":
+		// a one dimensional array of numbers or booleans whose values the file gave
+		if n.DefaultKind != "array" {
+			return ""
+		}
+		if n.Panel == "indicator" {
+			return "dia-indicator"
+		}
+		return "dia-control"
 	case "stdNum", "stdColorNum", "stdBool", "stdString":
 		if n.Panel == "indicator" {
 			return "dia-indicator"
@@ -348,6 +398,8 @@ func panelType(n *Node) string {
 
 func panelKind(n *Node) string {
 	switch n.PanelKind {
+	case "indArr":
+		return "array"
 	case "stdBool":
 		return "bool"
 	case "stdString":

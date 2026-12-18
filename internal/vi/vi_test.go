@@ -114,3 +114,24 @@ func TestTheFlowsCarryWhatWasReadAndWhatWasNot(t *testing.T) {
 		t.Errorf("the note lacks the calls of other VIs:\n%s", info2)
 	}
 }
+
+// A control starts with the value the file holds for it. Get Grayscale Value's input color is black in LabVIEW's own
+// front panel (the swatch is black and the number is 0), and its indicator reads 0.
+func TestAControlStartsWithTheValueTheFileHolds(t *testing.T) {
+	in, err := Read(load(t, "Get_Grayscale_Value.vi"), "Get Grayscale Value.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, n := range in.Flows() {
+		if n["type"] == "dia-control" && n["label"] == "input color" {
+			found = true
+			if n["default"] != "0" {
+				t.Errorf("input color starts at %v, LabVIEW shows black (0)", n["default"])
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no control came across")
+	}
+}

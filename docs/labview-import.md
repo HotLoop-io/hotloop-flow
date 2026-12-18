@@ -24,6 +24,11 @@ and an agent has it as the `import_vi` tool. Reading a VI saves and deploys noth
   * every other node in its place with its terminals and its wires: a call of
     another VI (named), a primitive (by its number), a compound arithmetic node,
     a loop or a case structure that FlowLab does not run yet,
+  * a for loop as a for loop that runs: an array wired into an indexing input tunnel is the loop's items (so it runs
+    once for each element), each shift register is a carried value that starts from the wire on its left side (or
+    the type's zero when none is wired) and comes out as the value the body last handed on, a plain tunnel in is an
+    input and a plain tunnel out is the value of the last pass, an indexing output tunnel is the array the loop
+    collects, and the iteration terminal counts from 0,
   * a case structure with number or boolean cases as a case structure that runs: the selector,
     the values each body answers to (a range such as 300 to 399 is written out value by value),
     the default body, each tunnel as an input or a result by the way its wires run, and each
@@ -58,9 +63,11 @@ Said in the dialog, every time:
   the modes but not their numbers. 8 (Add), 10 (And) and 11 (Or) are confirmed against real VIs of NI's icon
   editor (Get Grayscale Value, Replace Color, Check for Changes); 9 and 12 would be Multiply and Xor by the order
   of NI's list and no VI to check them on exists, so those nodes arrive as LabVIEW nodes and stop the diagram,
-* the settings inside the other nodes (a loop's conditions),
-* the front panel controls' default values, ranges and number formats, and the
-  kinds FlowLab has no control for,
+* a for loop with a count wired together with an indexing input, a concatenating or conditional tunnel, a stop
+  condition on the loop, or a count read inside the body, and every while loop: those stay LabVIEW nodes,
+* the settings inside the other nodes,
+* the front panel controls' ranges and number formats, and the kinds FlowLab has no control for (a control's
+  starting value does come across, for numbers, booleans, text and one dimensional arrays of numbers or booleans),
 * the front panel's layout, fonts and colors, the icon and the connector pane's
   pattern,
 * the contents of the VIs it calls. Each is another file: import it too. The one exception is a VI
