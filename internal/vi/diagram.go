@@ -25,6 +25,10 @@ type Term struct {
 	// ParmIndex is the terminal's number on the primitive it belongs to. The file leaves it out for 0,
 	// the output of most primitives. The numbers are the primitive's own and are not input order.
 	ParmIndex int `json:"parmIndex,omitempty"`
+	// Flags is the terminal's own object flags and Type the code of its data type (0 when the file
+	// gives none). A compound arithmetic node's inverted input is bit 0 of Flags.
+	Flags int `json:"flags,omitempty"`
+	Type  int `json:"type,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -52,6 +56,10 @@ type Node struct {
 	// Select is what a case structure says about which body runs: the ranges of selector values with
 	// the body each names, the default body, and its tunnels.
 	Select *Select `json:"select,omitempty"`
+	// CpdMode is a compound arithmetic node's mode, the second byte of its object flags, and HasCpdMode
+	// says the node had flags. 8, 10 and 11 are Add, And and Or (see cpdFn).
+	CpdMode    int  `json:"cpdMode,omitempty"`
+	HasCpdMode bool `json:"hasCpdMode,omitempty"`
 }
 
 // SelRange is a run of selector values and the body that runs for them. A type of 0 is a single
@@ -197,6 +205,11 @@ func (b *builder) node(n *hnode) *Node {
 	if l := n.field(tagLabel); l != nil {
 		out.Label = textOf(b.resolve(l))
 	}
+	if out.Class == "cpdArith" {
+		if f := n.field(tagObjFlags); f != nil && len(f.content) == 3 {
+			out.CpdMode, out.HasCpdMode = int(f.content[0]), true
+		}
+	}
 	for _, t := range b.elements(n.field(tagTermList)) {
 		tm := Term{UID: t.uid()}
 		if f, ok := t.field(tagObjFlags).int(); ok && f&0x8000 != 0 {
@@ -205,9 +218,17 @@ func (b *builder) node(n *hnode) *Node {
 		if p, ok := t.field(tagParmIndex).int(); ok {
 			tm.ParmIndex = int(p)
 		}
+		if f, ok := t.field(tagObjFlags).int(); ok {
+			tm.Flags = int(f)
+		}
 		var dco *hnode
 		if d := t.field(tagDCO); d != nil {
 			dco = b.resolve(d)
+			if id, ok := dco.field(tagTypeDesc).int(); ok {
+				if td := b.types.heapType(id); td != nil {
+					tm.Type = td.code
+				}
+			}
 			tm.Kind = className(dco)
 			if p, ok := dco.field(tagParmIndex).int(); ok {
 				tm.ParmIndex = int(p)

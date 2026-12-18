@@ -161,7 +161,55 @@ func lvReduce(f func(acc, x float64) float64, start float64) lvfn {
 // roundHalfEven is what LabVIEW's Round To Nearest does: halves go to the even neighbor.
 func roundHalfEven(x float64) float64 { return math.RoundToEven(x) }
 
+// A compound arithmetic node takes as many inputs as it has wired; an input with no wire is left out,
+// as LabVIEW leaves it out. Add sums numbers (arrays by element); And and Or take booleans.
+func lvCompoundAdd(in []any) ([]any, error) {
+	var acc any
+	for _, v := range in {
+		if v == nil {
+			continue
+		}
+		if acc == nil {
+			acc = v
+			continue
+		}
+		r, err := broadcast(acc, v, func(a, b float64) float64 { return a + b })
+		if err != nil {
+			return nil, err
+		}
+		acc = r
+	}
+	if acc == nil {
+		return nil, fmt.Errorf("no input is wired")
+	}
+	return []any{acc}, nil
+}
+
+func lvCompoundBool(and bool) lvfn {
+	return func(in []any) ([]any, error) {
+		wired, acc := false, and
+		for _, v := range in {
+			if v == nil {
+				continue
+			}
+			wired = true
+			if and {
+				acc = acc && truthy(v)
+			} else {
+				acc = acc || truthy(v)
+			}
+		}
+		if !wired {
+			return nil, fmt.Errorf("no input is wired")
+		}
+		return []any{acc}, nil
+	}
+}
+
 var lvfns = map[string]lvfn{
+	"cpd_add":   lvCompoundAdd,
+	"cpd_and":   lvCompoundBool(true),
+	"cpd_or":    lvCompoundBool(false),
 	"add":       lvArith(func(x, y float64) float64 { return x + y }),
 	"subtract":  lvArith(func(x, y float64) float64 { return x - y }),
 	"multiply":  lvArith(func(x, y float64) float64 { return x * y }),
