@@ -123,18 +123,43 @@ func defaultOf(types *typeTable, td *tdesc, c []byte) (v any, kind, elem string,
 // when it is the type's default. Get Grayscale Value's input color is black (0) in LabVIEW and has none stored,
 // and Parallel For Loop Reduction's Sums Match is unlit with none stored.
 func zeroDefault(td *tdesc) (v any, kind string, ok bool) {
+	v, kind, _, ok = zeroDefaultElem(nil, td)
+	return
+}
+
+// zeroDefaultElem is zeroDefault with the items of an array: a one dimensional array of numbers or booleans is empty.
+func zeroDefaultElem(types *typeTable, td *tdesc) (v any, kind, elem string, ok bool) {
+	if td != nil && td.code == tdArray && types != nil {
+		d := td.data
+		if len(d) >= 8 && int(d[0])<<8|int(d[1]) == 1 {
+			if et := types.flatDesc(int(d[6])<<8 | int(d[7])); et != nil {
+				if _, known := scalarSize[et.code]; known {
+					e := "number"
+					if et.code == tdBoolean {
+						e = "bool"
+					}
+					return []any{}, "array", e, true
+				}
+			}
+		}
+		return nil, "", "", false
+	}
+	return zeroScalar(td)
+}
+
+func zeroScalar(td *tdesc) (v any, kind, elem string, ok bool) {
 	if td == nil {
-		return nil, "", false
+		return nil, "", "", false
 	}
 	switch {
 	case td.code == tdBoolean:
-		return false, "bool", true
+		return false, "bool", "", true
 	case td.code == tdString:
-		return "", "string", true
+		return "", "string", "", true
 	case td.code >= tdInt8 && td.code <= tdFloat64:
-		return 0.0, "number", true
+		return 0.0, "number", "", true
 	}
-	return nil, "", false
+	return nil, "", "", false
 }
 
 // fpType is the type descriptor of a front panel control. Which of two numberings a file's front panel types follow

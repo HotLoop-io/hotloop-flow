@@ -278,8 +278,8 @@ func (b *builder) node(n *hnode) *Node {
 							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
 								out.Default, out.DefaultKind, out.DefaultElem = v, k, e
 							}
-						} else if v, k, ok := zeroDefault(td); ok {
-							out.Default, out.DefaultKind = v, k
+						} else if v, k, e, ok := zeroDefaultElem(b.types, td); ok {
+							out.Default, out.DefaultKind, out.DefaultElem = v, k, e
 						}
 					}
 				}
@@ -309,6 +309,19 @@ func (b *builder) node(n *hnode) *Node {
 				if td := b.types.heapType(id); td != nil {
 					lt.Type = td.code
 				}
+			}
+			out.Loop = append(out.Loop, lt)
+		}
+		// the iteration terminal is a child of the loop itself, not one of its listed terminals
+		if c := n.field(tagIterTerm); c != nil {
+			out.Loop = append(out.Loop, LoopTerm{Kind: className(c), DCO: c.uid()})
+		}
+		// so is a while loop's condition terminal, whose flags say whether true stops the loop (bit 16 set, the
+		// default) or keeps it going: read from a loop built in LabVIEW both ways
+		if c := n.field(tagCondTerm); c != nil {
+			lt := LoopTerm{Kind: className(c), DCO: c.uid()}
+			if f, ok := c.field(tagObjFlags).int(); ok && f&0x10000 != 0 {
+				lt.Mode = 1
 			}
 			out.Loop = append(out.Loop, lt)
 		}
@@ -595,8 +608,8 @@ func (b *builder) termNode(t *hnode, whole *Node) *Node {
 							if v, k, e, ok := defaultOf(b.types, td, dv.content); ok {
 								n.Default, n.DefaultKind, n.DefaultElem = v, k, e
 							}
-						} else if v, k, ok := zeroDefault(td); ok {
-							n.Default, n.DefaultKind = v, k
+						} else if v, k, e, ok := zeroDefaultElem(b.types, td); ok {
+							n.Default, n.DefaultKind, n.DefaultElem = v, k, e
 						}
 					}
 				}

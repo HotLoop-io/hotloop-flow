@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"regexp"
 	"strings"
 )
@@ -358,6 +359,28 @@ func diagramOf(fp, bd []byte, bl map[string][]section) (*Diagram, string) {
 		if ft, err = parseHeap(fp); err != nil {
 			ft = &hnode{}
 		}
+	}
+	if os.Getenv("ZZDUMP") != "" {
+		var dump func(n *hnode, ind string, depth int)
+		dump = func(n *hnode, ind string, depth int) {
+			fmt.Printf("%stag=%d class=%d(%s) uid=%d content=%x\n", ind, n.tag, n.class(), classNames[n.class()], n.uid(), n.content)
+			if depth < 4 {
+				for _, k := range n.kids {
+					dump(k, ind+"  ", depth+1)
+				}
+			}
+		}
+		var find func(n *hnode)
+		find = func(n *hnode) {
+			if n.class() == 33 {
+				dump(n, "", 0)
+				return
+			}
+			for _, k := range n.kids {
+				find(k)
+			}
+		}
+		find(bt)
 	}
 	d, _, err := readDiagram(bt, ft, readTypes(bl["VCTP"], bl["DTHP"]))
 	if err != nil {
