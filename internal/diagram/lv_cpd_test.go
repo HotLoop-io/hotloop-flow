@@ -268,3 +268,60 @@ func TestCompoundMultiplyAndXorBuiltInLabVIEWAnswerAsLabVIEWDoes(t *testing.T) {
 		}
 	}
 }
+
+// A Bundle of the constants 3 and 4 into a cluster and an Unbundle that answers the cluster's second element to
+// an indicator, built in LabVIEW 2026 Q3 on The Beast (internal/vi/testdata/ClusterBundle.vi). LabVIEW's
+// indicator shows 4. It fails with the bundle and unbundle mapping off (the nodes stay LabVIEW nodes and the
+// diagram stops) and with the element order reversed (it would show 3).
+func TestClusterBundleUnbundleBuiltInLabVIEWAnswerAsLabVIEWDoes(t *testing.T) {
+	raw, err := os.ReadFile("../vi/testdata/ClusterBundle.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := vi.Read(raw, "x.vi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[any]bool{}
+	for _, n := range in.Flows() {
+		seen[n["fn"]] = true
+	}
+	if !seen["bundle"] || !seen["unbundle"] {
+		t.Fatalf("the bundle and the unbundle did not come across as functions: %v", seen)
+	}
+	b, _ := json.Marshal(in.Flows())
+	parsed, err := engine.ParseFlows(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(nil)
+	t.Cleanup(m.Close)
+	m.Apply(parsed)
+	d, ok := m.Diagram("vi-x-bd")
+	if !ok {
+		t.Fatal("no diagram")
+	}
+	for _, p := range d.Problems {
+		t.Fatal(p)
+	}
+	r, err := m.Start("vi-x-bd", StartOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-r.Done()
+	if st, err := r.State(); st != StateDone {
+		t.Fatalf("state %s, %v", st, err)
+	}
+	hit := false
+	for k, v := range r.WireValues() {
+		if strings.HasSuffix(k, ".value") && strings.Contains(k, ".out2>") {
+			hit = true
+			if v.Last != 4.0 {
+				t.Errorf("the indicator holds %v, LabVIEW shows 4", v.Last)
+			}
+		}
+	}
+	if !hit {
+		t.Error("nothing reached the indicator")
+	}
+}

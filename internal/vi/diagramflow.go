@@ -198,6 +198,28 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
+			case (n.Class == "mux" || n.Class == "demux") && clusterWires(n, input, src, dst):
+				// Bundle and Unbundle: a cluster is a list of its elements in the order of the node's terminals, which
+				// LabVIEW's own VI (ClusterBundle.vi) fixes: the bundle's inputs run first to last and its one output is
+				// the cluster; the unbundle's one input is the cluster and its outputs are the elements in order
+				ln.typ = "dia-lvfn"
+				var ins, outs []string
+				if n.Class == "mux" {
+					ln.name, ln.extra["fn"] = "Bundle", "bundle"
+				} else {
+					ln.name, ln.extra["fn"] = "Unbundle", "unbundle"
+				}
+				for _, t := range n.Terms {
+					if input(t) {
+						ln.ins = append(ln.ins, t.UID)
+						ins = append(ins, fmt.Sprintf("in%d", len(ins)+1))
+					} else if n.Class == "demux" || len(ln.outs) == 0 {
+						ln.outs = append(ln.outs, t.UID)
+						outs = append(outs, fmt.Sprintf("out%d", len(outs)+1))
+					}
+				}
+				ln.extra["inputs"] = strings.Join(ins, ",")
+				ln.extra["outputs"] = strings.Join(outs, ",")
 			case n.Class == "cpdArith" && cpdFn(n, input) != "":
 				ln.typ = "dia-lvfn"
 				ln.name = "Compound Arithmetic"
@@ -593,4 +615,27 @@ func levels(nodes []*lvNode) {
 			break
 		}
 	}
+}
+
+// clusterWires says a Bundle or Unbundle node has the shape ClusterBundle.vi, built in LabVIEW 2026 Q3 on The
+// Beast, has: a bundle's wired input terminals followed by its cluster output (its first terminal that is not an
+// input, which LabVIEW lists twice with one DCO, the second a hidden pass-through), an unbundle with one input
+// and its elements as outputs. Every input of a bundle must be wired, because an unwired element is a value
+// LabVIEW fills with the type's default and that is not read here.
+func clusterWires(n *Node, input func(Term) bool, src, dst map[int32]bool) bool {
+	ins, outs := 0, 0
+	for _, t := range n.Terms {
+		if input(t) {
+			ins++
+			if n.Class == "mux" && !dst[t.UID] {
+				return false
+			}
+		} else {
+			outs++
+		}
+	}
+	if n.Class == "mux" {
+		return ins >= 1 && outs >= 1
+	}
+	return ins == 1 && outs >= 1
 }
