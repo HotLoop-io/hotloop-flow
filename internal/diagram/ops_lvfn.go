@@ -254,7 +254,22 @@ func lvColorToRGB(in []any) ([]any, error) {
 	return []any{float64(v >> 16 & 0xff), float64(v >> 8 & 0xff), float64(v & 0xff)}, nil
 }
 
+// Bundle makes a cluster of its inputs in order, a list; Unbundle answers a cluster's elements in order.
+func lvBundle(in []any) ([]any, error) {
+	return []any{append([]any{}, in...)}, nil
+}
+
+func lvUnbundle(in []any) ([]any, error) {
+	c, ok := in[0].([]any)
+	if !ok {
+		return nil, fmt.Errorf("%v is not a cluster", in[0])
+	}
+	return append([]any{}, c...), nil
+}
+
 var lvfns = map[string]lvfn{
+	"bundle":       lvBundle,
+	"unbundle":     lvUnbundle,
 	"color_to_rgb": lvColorToRGB,
 	"cpd_add":      lvCompoundAdd,
 	"cpd_multiply": lvCompoundMultiply,
