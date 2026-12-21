@@ -32,6 +32,9 @@ type Term struct {
 	// it share it.
 	DCO  int32 `json:"dco,omitempty"`
 	Type int   `json:"type,omitempty"`
+	// Dims is how many dimensions an array terminal has, read from its type descriptor (the first two bytes of an
+	// array's data), zero for a terminal that is not an array.
+	Dims int `json:"dims,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -254,6 +257,9 @@ func (b *builder) node(n *hnode) *Node {
 			if id, ok := dco.field(tagTypeDesc).int(); ok {
 				if td := b.types.heapType(id); td != nil {
 					tm.Type = td.code
+					if td.code == tdArray && len(td.data) >= 2 {
+						tm.Dims = int(td.data[0])<<8 | int(td.data[1])
+					}
 				}
 			}
 			tm.Kind = className(dco)

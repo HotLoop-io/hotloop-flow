@@ -13,6 +13,13 @@ import (
 // runLabVIEWFile imports a VI of internal/vi/testdata, runs its diagram to the end, and returns what each wire last held.
 func runLabVIEWFile(t *testing.T, file string) map[string]any {
 	t.Helper()
+	wires, _ := runLabVIEWFileWithIndicators(t, file)
+	return wires
+}
+
+// runLabVIEWFileWithIndicators is runLabVIEWFile that also says which node id each indicator label is.
+func runLabVIEWFileWithIndicators(t *testing.T, file string) (map[string]any, map[string]string) {
+	t.Helper()
 	raw, err := os.ReadFile("../vi/testdata/" + file)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +55,29 @@ func runLabVIEWFile(t *testing.T, file string) map[string]any {
 	for k, v := range r.WireValues() {
 		out[k] = v.Last
 	}
-	return out
+	labels := map[string]string{}
+	for _, n := range in.Flows() {
+		if n["type"] == "dia-indicator" {
+			labels[n["label"].(string)] = n["id"].(string)
+		}
+	}
+	return out, labels
+}
+
+// what an indicator of the label last held
+func indicatorNamed(t *testing.T, wires map[string]any, labels map[string]string, label string) any {
+	t.Helper()
+	id, ok := labels[label]
+	if !ok {
+		t.Fatalf("no indicator called %q in %v", label, labels)
+	}
+	for k, v := range wires {
+		if strings.HasSuffix(k, ">"+id+".value") {
+			return v
+		}
+	}
+	t.Fatalf("nothing reached the indicator %q (%s) in %v", label, id, wires)
+	return nil
 }
 
 // the value the wire into the diagram's only indicator last held
@@ -88,5 +117,19 @@ func TestAConcatenatingTunnelBuiltInLabVIEWJoinsTheArrays(t *testing.T) {
 	got := indicatorValue(t, runLabVIEWFile(t, "ForLoopConcatTunnel.vi"))
 	if g, _ := got.(float64); g != 5 {
 		t.Errorf("the indicator holds %v, LabVIEW shows 5", got)
+	}
+}
+
+// A 5 by 2 array made by a for loop in a for loop, the outer output tunnel indexing it (ForLoop2DArray.vi, built in
+// LabVIEW 2026 Q3 on The Beast). Add Array Elements adds every element of an array of any number of dimensions:
+// LabVIEW's indicator "sum" shows 5 (five rows of 0 and 1). Array Size of a two dimensional array is an array
+// of its sizes, here 5 and 2, and adding those gives 7, which "sum 2" shows.
+func TestATwoDimensionalArrayBuiltInLabVIEWAddsAndSizesAsLabVIEWDoes(t *testing.T) {
+	wires, labels := runLabVIEWFileWithIndicators(t, "ForLoop2DArray.vi")
+	if g, _ := indicatorNamed(t, wires, labels, "sum").(float64); g != 5 {
+		t.Errorf("sum holds %v, LabVIEW shows 5", indicatorNamed(t, wires, labels, "sum"))
+	}
+	if g, _ := indicatorNamed(t, wires, labels, "sum 2").(float64); g != 7 {
+		t.Errorf("sum 2 holds %v, LabVIEW shows 7", indicatorNamed(t, wires, labels, "sum 2"))
 	}
 }
