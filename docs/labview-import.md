@@ -73,8 +73,13 @@ Said in the dialog, every time:
   starting value does come across, for numbers, booleans, text and one dimensional arrays of numbers or booleans),
 * the front panel's layout, fonts and colors, the icon and the connector pane's
   pattern,
-* the contents of the VIs it calls. Each is another file: import it too. The one exception is a VI
-  that ships with LabVIEW and FlowLab runs itself: Color to RGB.vi (red, green and blue of a 32 bit color,
+* the contents of a VI it calls that was not chosen with it. Choose the VI and the VIs it calls together in the
+  Import dialog (or send them as `files` to `POST /flows/import-vi`): the VI that nothing else calls is imported and
+  each call of a VI that came along runs that VI's diagram as a sub-diagram, its front panel terminals on the
+  connector pane as the ports (a control is an input, an indicator an output). Every input of the sub-VI must be
+  wired at the call, because a control left unwired would run from its own default, which is not read, and the call
+  stays a LabVIEW node otherwise. Built in LabVIEW 2026 Q3: CallSubAdd.vi calling SubAdd.vi gives 34. The other
+  exception is a VI that ships with LabVIEW and FlowLab runs itself: Color to RGB.vi (red, green and blue of a 32 bit color,
   its output terminals read from Get Grayscale Value, which weighs them by the BT.709 weights). Get Grayscale
   Value imports whole and runs: pure red answers 54, green 182, blue 18, white 255. Any other call stays a
   LabVIEW node and stops the diagram.

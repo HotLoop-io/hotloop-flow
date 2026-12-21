@@ -22,20 +22,29 @@
   let unmapped = $state<string[]>([]);
   let viName = $state('');
 
+  async function asBase64(f: File): Promise<string> {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
   async function chosen(e: Event): Promise<void> {
-    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    const all = Array.from((e.currentTarget as HTMLInputElement).files ?? []);
+    const f = all[0];
     if (!f) return;
     unmapped = [];
     error = '';
     if (f.name.toLowerCase().endsWith('.vi')) {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      // several VIs chosen together are a VI and the VIs it calls: the one nothing else calls is imported
       try {
-        const r = await api.importVI(f.name, btoa(bin));
+        const vis = all.filter((x) => x.name.toLowerCase().endsWith('.vi'));
+        const r = vis.length > 1
+          ? await api.importVIs(await Promise.all(vis.map(async (x) => ({ name: x.name, data: await asBase64(x) }))))
+          : await api.importVI(f.name, await asBase64(f));
         text = JSON.stringify(r.flows, null, 2);
         unmapped = r.unmapped;
-        viName = f.name;
+        viName = r.info?.name ?? f.name;
       } catch (err) {
         text = '';
         error = (err as Error).message;
@@ -67,7 +76,7 @@
   </div>
   <div class="field">
     <label>{tr('dialogs.import.or_a_file')}</label>
-    <input type="file" accept=".json,.vi,application/json" data-test="import-file" onchange={chosen} />
+    <input type="file" multiple accept=".json,.vi,application/json" data-test="import-file" onchange={chosen} />
   </div>
   <div class="field">
     <label>{tr('dialogs.import.put_it_on')}</label>

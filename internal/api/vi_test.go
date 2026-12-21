@@ -61,3 +61,43 @@ func TestImportVIAnswersWhatWasReadAndWhatWasNot(t *testing.T) {
 		t.Errorf("no permission: %d", res.StatusCode)
 	}
 }
+
+// VIs that call each other, sent together: the one nothing else calls comes across with the others as its
+// sub-diagrams, and the call is a sub-diagram node instead of a LabVIEW node that stops the diagram.
+func TestImportVIWithTheVIsItCalls(t *testing.T) {
+	ts := newTestServer(t, map[string][]string{"admin": {"*"}})
+	tok := ts.mustLogin(t, "admin")
+	file := func(name string) map[string]string {
+		raw, err := os.ReadFile("../vi/testdata/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string]string{"name": name, "data": base64.StdEncoding.EncodeToString(raw)}
+	}
+	body, _ := json.Marshal(map[string]any{"files": []map[string]string{file("SubAdd.vi"), file("CallSubAdd.vi")}})
+	res, out := ts.do(t, "POST", "/flows/import-vi", tok, body)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("%d %s", res.StatusCode, out)
+	}
+	var got struct {
+		Info  struct{ Name string }
+		Flows []map[string]any
+	}
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	subs := 0
+	for _, f := range got.Flows {
+		if f["type"] == "dia-sub" {
+			subs++
+		}
+	}
+	if got.Info.Name != "CallSubAdd.vi" || subs != 1 {
+		t.Errorf("the top VI is %q with %d sub-diagram calls, want CallSubAdd.vi with 1", got.Info.Name, subs)
+	}
+	// two VIs that nothing calls: a reason, as 422
+	body2, _ := json.Marshal(map[string]any{"files": []map[string]string{file("SubAdd.vi"), file("Get_Grayscale_Value.vi")}})
+	if res, out := ts.do(t, "POST", "/flows/import-vi", tok, body2); res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(string(out), "none of the others calls") {
+		t.Errorf("two roots: %d %s", res.StatusCode, out)
+	}
+}

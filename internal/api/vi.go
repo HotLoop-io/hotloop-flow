@@ -19,20 +19,32 @@ func (s *Server) handleImportVI(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusRequestEntityTooLarge, "the VI is too large")
 		return
 	}
-	var req struct {
+	type file struct {
 		Name string `json:"name"`
 		Data string `json:"data"`
 	}
-	if err := json.Unmarshal(body, &req); err != nil || req.Data == "" {
-		writeError(w, http.StatusBadRequest, "send {\"name\": the file's name, \"data\": the VI, base64}")
+	var req struct {
+		file
+		// Files are VIs that belong together: the one nothing else calls is imported, the others run as the VIs it calls.
+		Files []file `json:"files"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil || (req.Data == "" && len(req.Files) == 0) {
+		writeError(w, http.StatusBadRequest, "send {\"name\": the file's name, \"data\": the VI, base64}, or {\"files\": [{name, data}, ...]} for VIs that call each other")
 		return
 	}
-	raw, err := base64.StdEncoding.DecodeString(req.Data)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "data is not base64")
-		return
+	if req.Data != "" {
+		req.Files = append(req.Files, req.file)
 	}
-	in, err := vi.Read(raw, req.Name)
+	set := map[string][]byte{}
+	for _, f := range req.Files {
+		raw, err := base64.StdEncoding.DecodeString(f.Data)
+		if err != nil || f.Name == "" {
+			writeError(w, http.StatusBadRequest, "every file needs a name and its data in base64")
+			return
+		}
+		set[f.Name] = raw
+	}
+	in, err := vi.ReadSet(set)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return

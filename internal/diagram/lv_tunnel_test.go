@@ -18,13 +18,21 @@ func runLabVIEWFile(t *testing.T, file string) map[string]any {
 }
 
 // runLabVIEWFileWithIndicators is runLabVIEWFile that also says which node id each indicator label is.
-func runLabVIEWFileWithIndicators(t *testing.T, file string) (map[string]any, map[string]string) {
+func runLabVIEWFileWithIndicators(t *testing.T, file string, subs ...string) (map[string]any, map[string]string) {
 	t.Helper()
 	raw, err := os.ReadFile("../vi/testdata/" + file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	in, err := vi.Read(raw, "x.vi")
+	files := map[string][]byte{}
+	for _, s := range subs {
+		b, err := os.ReadFile("../vi/testdata/" + s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[s] = b
+	}
+	in, err := vi.ReadWith(raw, "x.vi", files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,5 +155,17 @@ func TestUnbundleByNameBuiltInLabVIEWAnswersTheElementItNames(t *testing.T) {
 		if g, _ := got.(float64); g != c.want {
 			t.Errorf("%s: the indicator holds %v, LabVIEW shows %v", c.file, got, c.want)
 		}
+	}
+}
+
+// A VI that calls another VI, both built in LabVIEW 2026 Q3 on The Beast: SubAdd.vi adds its controls x (4 in the
+// call) and y (30) into the indicator x+y, wired to cells of the connector pane (x+y on 3, x on 10, y on 11), and
+// CallSubAdd.vi calls it with those two constants. LabVIEW's indicator shows 34. Imported together the call runs
+// the sub-VI's diagram as a sub-diagram. Imported alone the call stays a LabVIEW node and the diagram stops, which
+// is what this test fails with when the call is not mapped.
+func TestACallOfASubVIBuiltInLabVIEWRunsTheSubVIsDiagram(t *testing.T) {
+	wires, labels := runLabVIEWFileWithIndicators(t, "CallSubAdd.vi", "SubAdd.vi")
+	if g, _ := indicatorNamed(t, wires, labels, "x+y").(float64); g != 34 {
+		t.Errorf("the indicator holds %v, LabVIEW shows 34", indicatorNamed(t, wires, labels, "x+y"))
 	}
 }
