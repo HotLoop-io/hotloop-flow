@@ -28,7 +28,9 @@ and an agent has it as the `import_vi` tool. Reading a VI saves and deploys noth
     once for each element), each shift register is a carried value that starts from the wire on its left side (or
     the type's zero when none is wired) and comes out as the value the body last handed on, a plain tunnel in is an
     input and a plain tunnel out is the value of the last pass, an indexing output tunnel is the array the loop
-    collects, and the iteration terminal counts from 0,
+    collects, a concatenating output tunnel joins the arrays the body hands it, a conditional output tunnel takes
+    a pass only when the loop's condition terminal is true (one conditional tunnel to a loop), and the iteration
+    terminal counts from 0,
   * a while loop as a while loop that runs, its condition terminal read both ways (Stop if True ends the loop when
     the value is true, Continue if True keeps it going while the value is true), with shift registers and plain
     tunnels as for a for loop,

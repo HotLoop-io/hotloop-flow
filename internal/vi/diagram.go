@@ -95,6 +95,8 @@ type LoopTerm struct {
 	HasMode bool   `json:"hasMode,omitempty"`
 	Pair    int32  `json:"pair,omitempty"`
 	Type    int    `json:"type,omitempty"`
+	// Cond is a tunnel set to Conditional: it takes a value only on a pass where the loop's condition terminal is true.
+	Cond bool `json:"cond,omitempty"`
 }
 
 // Tunnel is one tunnel of a structure: the terminal on the outside of its frame, and the terminal it
@@ -305,6 +307,9 @@ func (b *builder) node(n *hnode) *Node {
 			if p := dco.field(tagPairedSR); p != nil {
 				lt.Pair = p.uid()
 			}
+			// a tunnel made conditional carries tag 610 (and 612), read from ForLoopConditionalTunnel.vi built in LabVIEW
+			// 2026 Q3: the condition itself is a separate terminal on the frame (lpTunConditionDCO)
+			lt.Cond = dco.field(tagTunnelCond) != nil
 			if id, ok := dco.field(tagTypeDesc).int(); ok {
 				if td := b.types.heapType(id); td != nil {
 					lt.Type = td.code

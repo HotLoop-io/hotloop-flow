@@ -41,6 +41,7 @@ const (
 	tagCondTerm     = 415 // a while loop's condition terminal
 	tagIterTerm     = 137 // OF__lCnt: a loop's iteration terminal
 	tagPairedSR     = 216 // a left shift register names its right one
+	tagTunnelCond   = 610 // present on a tunnel set to Conditional
 	tagTunnelMode   = 607 // a loop tunnel's mode: 1 indexes, 2 concatenates, none is the plain tunnel
 	tagSelDefault   = 565 // OF__SelectDefaultCase
 	tagSelRanges    = 567 // OF__SelectRangeArray32
