@@ -150,6 +150,10 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				ln.typ = "dia-lvfn"
 				ln.name = primNames[n.PrimResID]
 				ln.extra["fn"] = pf.fn
+				if pf.fn == "array_size" && arrayDims(n) > 1 {
+					// the size of a two or more dimensional array is an array with the size of each dimension
+					ln.extra["fn"] = "array_size_nd"
+				}
 				var ins, outs []string
 				for i, slot := range pf.in {
 					ln.ins = append(ln.ins, slotTerm(n, slot, true, input, i))
@@ -499,6 +503,18 @@ func cpdFn(n *Node, input func(Term) bool) string {
 func libVIWiresOK(n *Node, input func(Term) bool, src, dst map[int32]bool) bool {
 	l, ok := libVIOf(n)
 	return ok && libVIWires(n, l, input, func(t Term) bool { return src[t.UID] || dst[t.UID] })
+}
+
+// arrayDims is how many dimensions the array a primitive works on has. The file types the node's terminals in an
+// order that does not follow the function's own terminal numbers (ForLoop2DArray.vi, built in LabVIEW 2026 Q3, types
+// Array Size's terminal 0 as the two dimensional array and terminal 1 as the number), so it is the most dimensions of
+// any terminal of the node.
+func arrayDims(n *Node) int {
+	d := 0
+	for _, t := range n.Terms {
+		d = max(d, t.Dims)
+	}
+	return d
 }
 
 func hasPrimFn(id int64) bool { _, ok := primFns[id]; return ok }

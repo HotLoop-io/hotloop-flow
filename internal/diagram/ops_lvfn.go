@@ -140,6 +140,20 @@ func lvArr(v any) ([]any, error) {
 	return a, nil
 }
 
+// lvFlat is the elements of an array of any number of dimensions in order, an array of arrays read row by row, as
+// LabVIEW's array functions that work on every element of an n dimensional array do.
+func lvFlat(a []any) []any {
+	var out []any
+	for _, e := range a {
+		if inner, ok := e.([]any); ok {
+			out = append(out, lvFlat(inner)...)
+		} else {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func lvReduce(f func(acc, x float64) float64, start float64) lvfn {
 	return func(in []any) ([]any, error) {
 		a, err := lvArr(in[0])
@@ -147,7 +161,7 @@ func lvReduce(f func(acc, x float64) float64, start float64) lvfn {
 			return nil, err
 		}
 		acc := start
-		for _, e := range a {
+		for _, e := range lvFlat(a) {
 			x, ok := num(e)
 			if !ok {
 				return nil, fmt.Errorf("%v is not a number", e)
@@ -321,6 +335,23 @@ var lvfns = map[string]lvfn{
 	"array_size": func(in []any) ([]any, error) {
 		a, err := lvArr(in[0])
 		return []any{float64(len(a))}, err
+	},
+	// the size of an array of two or more dimensions: an array of the size of each, rows first
+	"array_size_nd": func(in []any) ([]any, error) {
+		a, err := lvArr(in[0])
+		if err != nil {
+			return nil, err
+		}
+		dims := []any{float64(len(a))}
+		for len(a) > 0 {
+			inner, ok := a[0].([]any)
+			if !ok {
+				break
+			}
+			dims = append(dims, float64(len(inner)))
+			a = inner
+		}
+		return []any{dims}, nil
 	},
 	"empty_array": func(in []any) ([]any, error) {
 		a, err := lvArr(in[0])

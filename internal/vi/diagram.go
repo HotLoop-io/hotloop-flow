@@ -32,6 +32,9 @@ type Term struct {
 	// it share it.
 	DCO  int32 `json:"dco,omitempty"`
 	Type int   `json:"type,omitempty"`
+	// Dims is how many dimensions an array terminal has, read from its type descriptor (the first two bytes of an
+	// array's data), zero for a terminal that is not an array.
+	Dims int `json:"dims,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -95,6 +98,8 @@ type LoopTerm struct {
 	HasMode bool   `json:"hasMode,omitempty"`
 	Pair    int32  `json:"pair,omitempty"`
 	Type    int    `json:"type,omitempty"`
+	// Cond is a tunnel set to Conditional: it takes a value only on a pass where the loop's condition terminal is true.
+	Cond bool `json:"cond,omitempty"`
 }
 
 // Tunnel is one tunnel of a structure: the terminal on the outside of its frame, and the terminal it
@@ -252,6 +257,9 @@ func (b *builder) node(n *hnode) *Node {
 			if id, ok := dco.field(tagTypeDesc).int(); ok {
 				if td := b.types.heapType(id); td != nil {
 					tm.Type = td.code
+					if td.code == tdArray && len(td.data) >= 2 {
+						tm.Dims = int(td.data[0])<<8 | int(td.data[1])
+					}
 				}
 			}
 			tm.Kind = className(dco)
@@ -305,6 +313,9 @@ func (b *builder) node(n *hnode) *Node {
 			if p := dco.field(tagPairedSR); p != nil {
 				lt.Pair = p.uid()
 			}
+			// a tunnel made conditional carries tag 610 (and 612), read from ForLoopConditionalTunnel.vi built in LabVIEW
+			// 2026 Q3: the condition itself is a separate terminal on the frame (lpTunConditionDCO)
+			lt.Cond = dco.field(tagTunnelCond) != nil
 			if id, ok := dco.field(tagTypeDesc).int(); ok {
 				if td := b.types.heapType(id); td != nil {
 					lt.Type = td.code

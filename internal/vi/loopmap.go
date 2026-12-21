@@ -6,10 +6,11 @@ import "fmt"
 // the loop's items (the loop runs once for each element, so the count is the array's length), each shift register is
 // a carried value (its left side starts from the wire on it, its right side is what the body hands on), a plain
 // input tunnel is an input of the loop, an indexing output tunnel is the array the loop collects, a plain output
-// tunnel is the value of the last pass, and the iteration terminal is "iter", counted from 0 as in LabVIEW. What
-// the mapping does not carry (a count wired together with an indexed input, a concatenating or conditional tunnel,
-// a stop condition on a for loop, a two dimensional array, a count read inside the body) leaves the loop as a
-// LabVIEW node, so nothing runs on a guess.
+// tunnel is the value of the last pass, a concatenating output tunnel joins the arrays the body hands it ("concat"),
+// a conditional output tunnel takes its pass only when the loop's condition terminal is true ("when"), and the
+// iteration terminal is "iter", counted from 0 as in LabVIEW. What the mapping does not carry (a count wired together
+// with an indexed input, a stop condition on a for loop, a two dimensional array, a count read inside the body, more
+// than one conditional tunnel) leaves the loop as a LabVIEW node, so nothing runs on a guess.
 type loopMapping struct {
 	ports   []string // the node's input ports, aligned with ins
 	ins     []int32
@@ -64,6 +65,8 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 	used := map[int32]bool{} // inner terminals handled
 	var collectedOuter int32
 	hasCollected, hasItems, hasN := false, false, false
+	condTunnels, condTerms := 0, 0
+	var condIn int32
 	var nOuter int32
 	var carriedOuts []int32
 	var results []int32
@@ -100,6 +103,15 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 				name = "stop"
 			}
 			lm.ends[in] = bodyEnd{name: name, in: false}
+			used[in] = true
+		case "lpTunConditionDCO":
+			// the condition terminal of a conditional tunnel: its inner terminal takes the wire, and it is the
+			// loop's one condition, so more than one conditional tunnel is not mapped
+			if in == 0 || !bdst[in] || dst[t.Outer] || src[t.Outer] {
+				return nil, false
+			}
+			condTerms++
+			condIn = in
 			used[in] = true
 		case "parForWorkers":
 			if wiredInside || dst[t.Outer] || src[t.Outer] {
@@ -165,12 +177,19 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 				if in == 0 || !bdst[in] {
 					return nil, false
 				}
-				if t.HasMode && t.Mode == 1 && !while {
+				if t.HasMode && (t.Mode == 1 || t.Mode == 2) && !while {
 					if hasCollected {
 						return nil, false
 					}
 					hasCollected, collectedOuter = true, t.Outer
-					lm.ends[in] = bodyEnd{name: "collect", in: false}
+					name := "collect"
+					if t.Mode == 2 {
+						name = "concat" // a concatenating tunnel joins the arrays the body hands it
+					}
+					lm.ends[in] = bodyEnd{name: name, in: false}
+					if t.Cond {
+						condTunnels++
+					}
 				} else if !t.HasMode {
 					name := fmt.Sprintf("out%d", len(lm.outName)+1)
 					lm.outName = append(lm.outName, name)
@@ -205,6 +224,12 @@ func loopMap(n *Node, input func(Term) bool, wires []Wire) (*loopMapping, bool) 
 		if !hasN && !hasItems {
 			return nil, false
 		}
+	}
+	if condTunnels != condTerms || condTunnels > 1 {
+		return nil, false
+	}
+	if condTunnels == 1 {
+		lm.ends[condIn] = bodyEnd{name: "when", in: false}
 	}
 	if hasN {
 		lm.ports = append(lm.ports, "n")

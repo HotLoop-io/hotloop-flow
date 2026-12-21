@@ -230,8 +230,20 @@ func (l *loop) Run(ctx context.Context, rc *Ctx, in map[string]any) (map[string]
 			last[n] = outs[n]
 		}
 		if l.isFor {
-			if v, has := outs["collect"]; has {
+			// a conditional tunnel: the pass counts only when its condition came out true
+			counts := true
+			if w, has := outs["when"]; has {
+				counts = truthy(w)
+			}
+			if v, has := outs["collect"]; has && counts {
 				collected = append(collected, v)
+			}
+			if v, has := outs["concat"]; has && counts {
+				arr, ok := v.([]any)
+				if !ok {
+					return nil, &Fault{Code: CodeBadInput, Source: fmt.Sprintf("a concatenating output got %v, which is not an array", v)}
+				}
+				collected = append(collected, arr...)
 			}
 		}
 		if e, bad := asError(outs[PortErr]); bad {
