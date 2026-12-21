@@ -37,6 +37,8 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 	var prims = map[int64]int{}
 	panelOther := map[string]bool{}
 	tabN := 0
+	depth := 0
+	active := map[string]bool{}
 	var emit func(d *Diagram, tabID, label string, body bool, ends map[int32]bodyEnd)
 	emit = func(d *Diagram, tabID, label string, body bool, ends map[int32]bodyEnd) {
 		meta := map[string]any{}
@@ -186,6 +188,29 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.ports = lm.ports
 				ln.ins, ln.outs = lm.ins, lm.outs
+			case n.Class == "iUse" && in.subCall(n, input, src, dst) != nil:
+				// a call of a VI that came along: its diagram runs as a sub-diagram, its connector pane terminals are
+				// the sub-diagram's ports, named p<N> after the terminal's place on the pane
+				sc := in.subCall(n, input, src, dst)
+				if depth > 8 || active[sc.key] {
+					ln.typ, ln.name = "dia-lv", clip(strings.TrimSpace(n.Label))
+					ln.extra["lvclass"] = "iUse"
+					break
+				}
+				tabN++
+				id := fmt.Sprintf("%s-sub%d", slugID, tabN)
+				active[sc.key] = true
+				depth++
+				emit(sc.sub.Diagram, id, clip(strings.TrimSpace(n.Label)), true, sc.ends)
+				depth--
+				active[sc.key] = false
+				ln.typ = "dia-sub"
+				ln.name = ""
+				ln.extra["body"] = id
+				ln.extra["ins"] = strings.Join(sc.inNames, ",")
+				ln.extra["outs"] = strings.Join(sc.outNames, ",")
+				ln.ports = sc.inNames
+				ln.ins, ln.outs = sc.ins, sc.outs
 			case n.Class == "iUse" && libVIWiresOK(n, input, src, dst):
 				l, _ := libVIOf(n)
 				ln.typ = "dia-lvfn"
@@ -706,3 +731,85 @@ func unbundleByName(n *Node, input func(Term) bool, src, dst map[int32]bool) boo
 	}
 	return ins == 1 && len(seen) >= 1
 }
+
+// A call of a sub-VI that came with the VI. The sub-VI's front panel terminals that sit on its connector pane are its
+// ports: a control is an input and an indicator an output, each named p<N> for its place N on the pane, and the
+// call's terminals carry the same numbers (Term.Param). Every input the sub-VI has must be wired at the call, since a
+// control left unwired would run from its own default, which is not read here, and every wired terminal of the call
+// must be one of the sub-VI's ports in the same direction. Anything else leaves the call a LabVIEW node.
+type subCall struct {
+	key      string
+	sub      *Info
+	ends     map[int32]bodyEnd
+	inNames  []string
+	outNames []string
+	ins      []int32
+	outs     []int32
+}
+
+func (in *Info) subCall(n *Node, input func(Term) bool, src, dst map[int32]bool) *subCall {
+	if in.subs == nil || n.Class != "iUse" {
+		return nil
+	}
+	key := strings.ToLower(strings.TrimSpace(n.Label))
+	sub, ok := in.subs[key]
+	if !ok || sub.Diagram == nil {
+		return nil
+	}
+	type port struct {
+		uid   int32
+		param int
+		in    bool
+	}
+	var ports []port
+	ends := map[int32]bodyEnd{}
+	for _, fn := range sub.Diagram.Nodes {
+		if fn.Class != "fPTerm" || len(fn.Terms) != 1 || !onPane(fn) {
+			continue
+		}
+		in := fn.Panel == "control"
+		ports = append(ports, port{fn.Terms[0].UID, fn.Terms[0].Param, in})
+		ends[fn.Terms[0].UID] = bodyEnd{name: fmt.Sprintf("p%d", fn.Terms[0].Param), in: in}
+	}
+	if len(ports) == 0 {
+		return nil
+	}
+	sort.Slice(ports, func(i, j int) bool { return ports[i].param < ports[j].param })
+	sc := &subCall{key: key, sub: sub, ends: ends}
+	byParam := map[int]port{}
+	for _, p := range ports {
+		byParam[p.param] = p
+	}
+	callTerm := map[int]Term{}
+	for _, t := range n.Terms {
+		if !src[t.UID] && !dst[t.UID] {
+			continue
+		}
+		p, ok := byParam[t.Param]
+		if !ok || p.in != input(t) {
+			return nil
+		}
+		callTerm[t.Param] = t
+	}
+	for _, p := range ports {
+		t, wired := callTerm[p.param]
+		name := fmt.Sprintf("p%d", p.param)
+		if p.in {
+			if !wired {
+				return nil
+			}
+			sc.inNames, sc.ins = append(sc.inNames, name), append(sc.ins, t.UID)
+		} else {
+			uid := -(1000*(n.UID+1) + int32(p.param) + 1)
+			if wired {
+				uid = t.UID
+			}
+			sc.outNames, sc.outs = append(sc.outNames, name), append(sc.outs, uid)
+		}
+	}
+	return sc
+}
+
+// onPane says a front panel terminal is on the connector pane: LabVIEW numbers those from 0 and leaves the others
+// with no number.
+func onPane(fn *Node) bool { return fn.Terms[0].HasParam }

@@ -51,6 +51,68 @@ type Info struct {
 	// when the diagram could not be read, and Why says why.
 	Diagram *Diagram `json:"diagram,omitempty"`
 	Why     string   `json:"why,omitempty"`
+	// subs are the VIs this one calls that came with it, by lowercased file name (ReadWith).
+	subs map[string]*Info
+}
+
+// ReadSet reads several VI files that belong together and answers the one that no other of them calls, with the rest
+// as its sub-VIs. More than one VI that nothing calls, or none, is an error: the caller says which file to import.
+func ReadSet(files map[string][]byte) (*Info, error) {
+	if len(files) == 1 {
+		for n, b := range files {
+			return Read(b, n)
+		}
+	}
+	called := map[string]bool{}
+	for n, b := range files {
+		in, err := Read(b, n)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", n, err)
+		}
+		for _, c := range in.SubVIs {
+			called[strings.ToLower(strings.TrimSpace(c))] = true
+		}
+	}
+	top := ""
+	for n := range files {
+		if called[strings.ToLower(strings.TrimSpace(n))] {
+			continue
+		}
+		if top != "" {
+			return nil, fmt.Errorf("%s and %s are both VIs that none of the others calls: import one of them with the VIs it calls", top, n)
+		}
+		top = n
+	}
+	if top == "" {
+		return nil, fmt.Errorf("every one of the VIs is called by another: import the one that calls the rest")
+	}
+	rest := map[string][]byte{}
+	for n, b := range files {
+		if n != top {
+			rest[n] = b
+		}
+	}
+	return ReadWith(files[top], top, rest)
+}
+
+// ReadWith reads a VI together with the VIs it calls, given by file name. A call of one of them comes across as a
+// sub-diagram that runs that VI's diagram; a call of any other VI stays a LabVIEW node. The files are the callers'
+// own: a name that is not called is read and left out.
+func ReadWith(b []byte, name string, subs map[string][]byte) (*Info, error) {
+	in, err := Read(b, name)
+	if err != nil {
+		return in, err
+	}
+	in.subs = map[string]*Info{}
+	for n, raw := range subs {
+		si, err := Read(raw, n)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", n, err)
+		}
+		si.subs = in.subs
+		in.subs[strings.ToLower(strings.TrimSpace(n))] = si
+	}
+	return in, nil
 }
 
 // section is one entry of a block.

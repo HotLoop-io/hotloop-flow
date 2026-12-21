@@ -428,6 +428,9 @@ export class Api {
   }
 
   /** Reads a LabVIEW VI. Saves nothing: the answer is the flow that carries it and what did not come across. */
+  importVIs(files: { name: string; data: string }[]): Promise<{ flows: unknown[]; unmapped: string[]; info: { name: string; description?: string } }> {
+    return this.send('POST', '/flows/import-vi', { files });
+  }
   importVI(name: string, data: string): Promise<{ flows: unknown[]; unmapped: string[]; info: { name: string; description?: string } }> {
     return this.send('POST', '/flows/import-vi', { name, data });
   }

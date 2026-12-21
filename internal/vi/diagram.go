@@ -22,6 +22,8 @@ type Term struct {
 	Input bool `json:"input"`
 	// Param is the terminal's place on the node it belongs to, counted from 1, or 0.
 	Param int `json:"param,omitempty"`
+	// HasParam is true when the file gave the terminal a place (tag 189), which a connector pane terminal has.
+	HasParam bool `json:"hasParam,omitempty"`
 	// ParmIndex is the terminal's number on the primitive it belongs to. The file leaves it out for 0,
 	// the output of most primitives. The numbers are the primitive's own and are not input order.
 	ParmIndex int `json:"parmIndex,omitempty"`
@@ -276,7 +278,7 @@ func (b *builder) node(n *hnode) *Node {
 				tm.ParmIndex = int(p)
 			}
 			if p, ok := dco.field(tagParamIdx).int(); ok {
-				tm.Param = int(p)
+				tm.Param, tm.HasParam = int(p), true
 			}
 		}
 		if t.class() == classFPTerm {
@@ -285,6 +287,11 @@ func (b *builder) node(n *hnode) *Node {
 				if f := b.fp[d.uid()]; f != nil {
 					if dd := f.field(tagDDO); dd != nil {
 						out.PanelKind = className(dd)
+					}
+					// where the control sits on the connector pane, read from SubAdd.vi built in LabVIEW 2026 Q3 (x+y on
+					// cell 3, x on 10, y on 11, as the call of it in CallSubAdd.vi numbers them)
+					if cp, ok := f.field(tagConPane).int(); ok {
+						tm.Param, tm.HasParam = int(cp), true
 					}
 					if out.Label == "" {
 						out.Label = textOf(f)

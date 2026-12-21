@@ -41,6 +41,7 @@ const (
 	tagCondTerm     = 415 // a while loop's condition terminal
 	tagIterTerm     = 137 // OF__lCnt: a loop's iteration terminal
 	tagPairedSR     = 216 // a left shift register names its right one
+	tagConPane      = 37  // on a front panel control's data object: its place on the connector pane
 	tagMuxElement   = 107 // the element an Unbundle By Name output answers, counted from 0 (absent for the first)
 	tagTunnelCond   = 610 // present on a tunnel set to Conditional
 	tagTunnelMode   = 607 // a loop tunnel's mode: 1 indexes, 2 concatenates, none is the plain tunnel
