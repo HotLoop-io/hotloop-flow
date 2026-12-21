@@ -177,3 +177,53 @@ func (t *typeTable) fpType(id int64, label string) *tdesc {
 	}
 	return nil
 }
+
+// clusterValues reads a cluster constant's flattened bytes into the list of its elements: the cluster's type
+// descriptor is a count and then, for each element, the place of its descriptor in the table (read from
+// UnbundleByName.vi, built in LabVIEW 2026 Q3: 0002 0004 0005 for the elements a and b). Numbers,
+// booleans and text are read, and a cluster inside a cluster; anything else leaves the constant as a LabVIEW
+// node. It returns what is left of the bytes.
+func (t *typeTable) clusterValues(td *tdesc, c []byte) ([]any, []byte, bool) {
+	if td == nil || td.code != tdCluster || len(td.data) < 2 {
+		return nil, nil, false
+	}
+	n := int(td.data[0])<<8 | int(td.data[1])
+	if len(td.data) < 2+2*n {
+		return nil, nil, false
+	}
+	out := make([]any, 0, n)
+	for i := 0; i < n; i++ {
+		e := t.flatDesc(int(td.data[2+2*i])<<8 | int(td.data[3+2*i]))
+		if e == nil {
+			return nil, nil, false
+		}
+		switch {
+		case e.code == tdCluster:
+			v, rest, ok := t.clusterValues(e, c)
+			if !ok {
+				return nil, nil, false
+			}
+			out, c = append(out, v), rest
+		case e.code == tdString:
+			if len(c) < 4 {
+				return nil, nil, false
+			}
+			l := int(binary.BigEndian.Uint32(c))
+			if l < 0 || len(c) < 4+l {
+				return nil, nil, false
+			}
+			out, c = append(out, string(c[4:4+l])), c[4+l:]
+		default:
+			sz, ok := scalarSize[e.code]
+			if !ok || len(c) < sz {
+				return nil, nil, false
+			}
+			v, ok := scalarOf(e.code, c)
+			if !ok {
+				return nil, nil, false
+			}
+			out, c = append(out, v), c[sz:]
+		}
+	}
+	return out, c, true
+}
