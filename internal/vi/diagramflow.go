@@ -224,6 +224,36 @@ func (in *Info) diagramTabs(slugID string) ([]map[string]any, []string) {
 				}
 				ln.extra["inputs"] = strings.Join(ins, ",")
 				ln.extra["outputs"] = strings.Join(outs, ",")
+			case n.Class == "nMux" && unbundleByName(n, input, src, dst):
+				// Unbundle By Name: the cluster is the node's one input and each output answers the element its tag
+				// 107 names. It is FlowLab's unbundle with the elements it does not use left unwired
+				ln.typ = "dia-lvfn"
+				ln.name, ln.extra["fn"] = "Unbundle By Name", "unbundle"
+				top := 0
+				for _, t := range n.Terms {
+					if !input(t) {
+						top = max(top, t.Elem+1)
+					}
+				}
+				outs := make([]int32, top)
+				for i := range outs {
+					outs[i] = -(1000*(n.UID+1) + int32(i) + 1)
+				}
+				var ins, onames []string
+				for _, t := range n.Terms {
+					if input(t) {
+						ln.ins = append(ln.ins, t.UID)
+						ins = append(ins, fmt.Sprintf("in%d", len(ins)+1))
+					} else {
+						outs[t.Elem] = t.UID
+					}
+				}
+				for i := range outs {
+					onames = append(onames, fmt.Sprintf("out%d", i+1))
+				}
+				ln.outs = outs
+				ln.extra["inputs"] = strings.Join(ins, ",")
+				ln.extra["outputs"] = strings.Join(onames, ",")
 			case n.Class == "cpdArith" && cpdFn(n, input) != "":
 				ln.typ = "dia-lvfn"
 				ln.name = "Compound Arithmetic"
@@ -654,4 +684,25 @@ func clusterWires(n *Node, input func(Term) bool, src, dst map[int32]bool) bool 
 		return ins >= 1 && outs >= 1
 	}
 	return ins == 1 && outs >= 1
+}
+
+// unbundleByName says an Unbundle By Name node has the shape UnbundleByName.vi (built in LabVIEW 2026 Q3 on The Beast)
+// has: one wired input, the cluster, and one or more outputs that each name a different element.
+func unbundleByName(n *Node, input func(Term) bool, src, dst map[int32]bool) bool {
+	ins := 0
+	seen := map[int]bool{}
+	for _, t := range n.Terms {
+		if input(t) {
+			ins++
+			if !dst[t.UID] {
+				return false
+			}
+			continue
+		}
+		if seen[t.Elem] {
+			return false
+		}
+		seen[t.Elem] = true
+	}
+	return ins == 1 && len(seen) >= 1
 }

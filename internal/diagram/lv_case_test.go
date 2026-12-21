@@ -3,6 +3,7 @@ package diagram
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/HotLoop-io/hotloop-flow/internal/engine"
@@ -12,8 +13,8 @@ import (
 // A real VI's case structure runs the way LabVIEW's does. AssessRectangle.vi (NI's icon editor) has a
 // case structure whose cases are the selector values 0, 2, 4 and 8, all one body, and a default body,
 // with one value going in and one coming out. The importer writes it as a dia-case with those cases
-// and tunnels. The body of those cases adds a constant to the value that comes in, and the reader does
-// not yet read that constant's type, so the test swaps that one node for the number 5. What is under
+// and tunnels. The body of those cases adds a cluster constant to the value that comes in (the reader now
+// gives it as the list of its elements), and the test swaps that one node for the number 5. What is under
 // test is the structure the importer wrote (selector, case names, default, tunnels), and the swap is
 // the test's.
 func TestAnImportedCaseStructureChoosesItsBodyAndPassesItsTunnels(t *testing.T) {
@@ -57,9 +58,10 @@ func TestAnImportedCaseStructureChoosesItsBodyAndPassesItsTunnels(t *testing.T) 
 			entries = append(entries, n)
 		}
 		if z, _ := n["z"].(string); z == cases["0"] || z == def {
-			if n["type"] == "dia-lv" {
-				// the one node FlowLab cannot run: a constant whose type the reader does not read
-				// (it is not a number), swapped for the number 5
+			if v, _ := n["value"].(string); n["type"] == "dia-lv" || n["type"] == "dia-const" && strings.HasPrefix(v, "[") {
+				// the cluster constant the add takes (it used to arrive as a LabVIEW node and now arrives as the list
+				// of its elements, which the add adds to each of), swapped for the number 5 so this test stays about
+				// the case structure's plumbing
 				n["type"], n["value"] = "dia-const", "5"
 				delete(n, "lvclass")
 				delete(n, "inputs")

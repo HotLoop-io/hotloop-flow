@@ -133,3 +133,19 @@ func TestATwoDimensionalArrayBuiltInLabVIEWAddsAndSizesAsLabVIEWDoes(t *testing.
 		t.Errorf("sum 2 holds %v, LabVIEW shows 7", indicatorNamed(t, wires, labels, "sum 2"))
 	}
 }
+
+// Unbundle By Name over a cluster constant of the elements a (3) and b (4), built in LabVIEW 2026 Q3 on The Beast
+// (internal/vi/testdata/UnbundleByName.vi picks b, UnbundleByNameA.vi picks a): the indicator shows 4 and 3. The
+// element comes from the node's own tag, so it fails with the constant read in the wrong order or the pick ignored
+// (both files would then say the same thing).
+func TestUnbundleByNameBuiltInLabVIEWAnswersTheElementItNames(t *testing.T) {
+	for _, c := range []struct {
+		file string
+		want float64
+	}{{"UnbundleByName.vi", 4}, {"UnbundleByNameA.vi", 3}} {
+		got := indicatorValue(t, runLabVIEWFile(t, c.file))
+		if g, _ := got.(float64); g != c.want {
+			t.Errorf("%s: the indicator holds %v, LabVIEW shows %v", c.file, got, c.want)
+		}
+	}
+}

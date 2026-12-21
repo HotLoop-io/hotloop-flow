@@ -35,6 +35,10 @@ type Term struct {
 	// Dims is how many dimensions an array terminal has, read from its type descriptor (the first two bytes of an
 	// array's data), zero for a terminal that is not an array.
 	Dims int `json:"dims,omitempty"`
+	// Elem is which element of its cluster an Unbundle By Name output answers, counted from 0, read from the output's
+	// data object (tag 107, absent when it is the first). UnbundleByName.vi and UnbundleByNameA.vi, built in LabVIEW
+	// 2026 Q3, hold the element b (the second, tag 107 is 1) and a (the first, no tag).
+	Elem int `json:"elem,omitempty"`
 }
 
 // Node is one thing on a block diagram.
@@ -263,6 +267,11 @@ func (b *builder) node(n *hnode) *Node {
 				}
 			}
 			tm.Kind = className(dco)
+			if tm.Kind == "nmxDCO" {
+				if e, ok := dco.field(tagMuxElement).int(); ok {
+					tm.Elem = int(e)
+				}
+			}
 			if p, ok := dco.field(tagParmIndex).int(); ok {
 				tm.ParmIndex = int(p)
 			}
@@ -395,6 +404,12 @@ func (b *builder) constant(n *Node, dco *hnode) {
 	case tdString:
 		if len(c) >= 4 && int(binary.BigEndian.Uint32(c)) == len(c)-4 {
 			n.Const, n.HasConst = string(c[4:]), true
+		}
+		return
+	case tdCluster:
+		// a cluster constant is a list of its elements in order, which is how FlowLab's cluster is made (Bundle)
+		if vals, rest, ok := b.types.clusterValues(td, c); ok && len(rest) == 0 {
+			n.Const, n.HasConst = vals, true
 		}
 		return
 	}
