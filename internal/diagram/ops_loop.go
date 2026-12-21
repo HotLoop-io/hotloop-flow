@@ -38,7 +38,7 @@ func init() {
 			Type: "dia-body-out", Color: "#c9d3e0", Icon: "out", PaletteLabel: "body out", LabelProp: "name",
 			InputPorts: []string{"value"},
 			Props:      []node.Prop{prop("name", "Name", node.PropString, "stop")},
-			Help:       "Where a value leaves a loop body. \"stop\" ends a while loop when it is true. A carried value's name sends its next value around. \"err\" is the loop's error out. \"collect\" is gathered into the for loop's array out, \"concat\" (an array) is joined onto it, and \"when\" says whether this pass's collect or concat counts at all.",
+			Help:       "Where a value leaves a loop body. \"stop\" ends a while loop when it is true. A carried value's name sends its next value around. \"err\" is the loop's error out. \"collect\" is gathered into the for loop's array out.",
 		},
 		New: func(raw map[string]any) (Op, error) {
 			name := strProp(raw, "name", "")
