@@ -16,15 +16,15 @@ fall over when a sensor starts talking faster than the thing reading it.
 
 ### A Node-RED alternative you can ship
 
-Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 19 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+Node-RED sprawl is costing you. HotLoop takes the same connections into a system you own, with 19 native drivers and HotLoop Glass for the screens. [Try HotLoop free](https://hotloop.io/docs/flow/install/).
 
 ### Node-RED HMI you can ship
 
-You built the flows. Now you need a Node-RED HMI that holds up in production. HotLoop Glass is that HMI. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+You built the flows. Now you need a Node-RED HMI that holds up in production. HotLoop Glass is that HMI. [Try HotLoop free](https://hotloop.io/docs/flow/install/).
 
 ### The same job, on a plant you own
 
-You want LabVIEW's job on the plant floor. HotLoop is compatible with LabVIEW and does the same job: connect the machine, keep the history, and put a screen in the browser. [Try HotLoop free](https://docs.hotloop.io/flow/install/).
+You want LabVIEW's job on the plant floor. HotLoop is compatible with LabVIEW and does the same job: connect the machine, keep the history, and put a screen in the browser. [Try HotLoop free](https://hotloop.io/docs/flow/install/).
 
 [Node-RED alternatives](https://hotloop.io/node-red-alternative/) keep your `flows.json`, and [LabVIEW alternatives](https://hotloop.io/labview-alternative/) start from your VIs in FlowLab. Both read the plant you already run.
 
