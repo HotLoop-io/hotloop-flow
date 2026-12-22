@@ -155,9 +155,10 @@ discovery:
     - ::1/128
 
 # ── The exec node ────────────────────────────────────────────────────────────
-# On, with a short list of the field tools a plant flow reaches for. An empty
-# list with the node enabled is a startup error rather than a licence to run
-# anything. Name your own commands to replace the list.
+# Off. Set enabled to true to turn it on, for the short list of field tools a
+# plant flow reaches for below, or name your own commands to replace the list.
+# An empty list with the node enabled is a startup error rather than a licence
+# to run anything.
 #
 # Node-RED's exec node runs anything, and Node-RED starts with no authentication
 # by default. Pilz shipped exactly that on a device and it became CVE-2025-41656
@@ -171,7 +172,7 @@ discovery:
 # the PATH yet is kept and resolved again when a flow uses it, so an init
 # container or a mounted volume can supply it after start-up.
 exec:
-  enabled: true
+  enabled: false            # ships off; true turns the exec node on, for the commands named below
   allowedCommands:
     - ping
     - curl

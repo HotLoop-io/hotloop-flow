@@ -176,7 +176,7 @@ On a pod you run yourself, mount the PEM and set `HOTLOOP_FLOW_ASSERTION_PUBLIC_
 | `audit.maxBytes`, `audit.keep` | 16 MiB, `4` | When `/data/audit.log` rotates, and how many rotated files stay beside it. |
 | `tests.gate`, `tests.timeout` | on, `2m` | `true` refuses a deploy whose flows fail `/data/flows.test.yaml`. With no suite there is nothing to fail and the deploy goes through. `false` deploys without checking. |
 | `discovery.enabled`, `discovery.allowedCIDRs` | on, the private ranges | The scan nodes, bounded by the list. Name your own networks to replace it. Enabled with an empty list refuses to start. |
-| `exec.enabled`, `exec.allowedCommands` | on, a short list of field tools | The exec node. Name your own commands to replace the list. Same rule. |
+| `exec.enabled`, `exec.allowedCommands` | off, a short list of field tools in the chart | The exec node ships disabled. Set it on and name the commands a flow may run. Enabled with an empty list refuses to start. |
 | `files.allowedPaths` | empty | Extra trees the file nodes may reach beyond `/data`. |
 | `secrets.mounts` | empty | Secrets to mount read-only, each `{secretName, mountPath}`, for a tls-config's files and `ew_credentialFiles`. Each path joins the secret scope and never the file nodes'. |
 | `plugins.enabled` | on | [Plugins](plugins.md). On, with `plugins.trustedKeys` empty, every plugin is refused. |

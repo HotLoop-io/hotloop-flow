@@ -448,8 +448,7 @@ func DefaultDiscoveryCIDRs() []string {
 	}
 }
 
-// DefaultExecCommands are the commands the exec node may run when nobody has
-// named any: the field tools a plant flow reaches for, each matched on the
+// DefaultExecCommands are the field tools an operator usually names when turning the exec node on, which ships off: the field tools a plant flow reaches for, each matched on the
 // resolved path of the one on the PATH. There is no shell in the list, so none
 // of them can be chained into an arbitrary command, and an operator who names
 // their own commands replaces it.
@@ -472,9 +471,9 @@ type Discovery struct {
 
 // Exec gates the exec node.
 //
-// On by default with a short list of field tools (DefaultExecCommands), and an
-// enabled node with no allowed commands is a configuration error rather than
-// "anything goes". In Node-RED nothing sits
+// Off by default, and an operator turns it on by naming the commands a flow may
+// run (DefaultExecCommands is the usual starting list). An enabled node with no
+// allowed commands is a configuration error rather than "anything goes". In Node-RED nothing sits
 // between "can edit a flow" and "can run any command": the exec node runs
 // whatever it is given, through a shell. Put that behind a default with no
 // authentication and you get CVE-2025-41656, Pilz shipping Node-RED on a
@@ -602,7 +601,7 @@ func Default() Config {
 		Audit:     Audit{MaxBytes: 16 << 20, Keep: 4},
 		Tests:     Tests{Gate: true, Timeout: 2 * time.Minute},
 		Discovery: Discovery{Enabled: true, AllowedCIDRs: DefaultDiscoveryCIDRs()},
-		Exec:      Exec{Enabled: true, AllowedCommands: DefaultExecCommands()},
+		Exec:      Exec{Enabled: false},
 		Plugins:   Plugins{MaxMemoryMiB: 64, MaxTimeout: 5 * time.Second},
 		Failover:  Failover{Name: "flow", TTL: 15 * time.Second, WriteMargin: 5 * time.Second},
 		Trace: Trace{
