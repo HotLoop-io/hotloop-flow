@@ -218,17 +218,13 @@ func TestDiscoveryAndExecAreOnWithWorkingAllowlists(t *testing.T) {
 			t.Errorf("the default allows the whole internet: %s", c)
 		}
 	}
-	if !cfg.Exec.Enabled || len(cfg.Exec.AllowedCommands) == 0 {
-		t.Errorf("exec by default: %+v", cfg.Exec)
-	}
-	for _, c := range cfg.Exec.AllowedCommands {
+	for _, c := range DefaultExecCommands() {
 		if c == "sh" || c == "bash" || c == "env" {
-			t.Errorf("the default exec list has %q, which runs any command", c)
+			t.Errorf("the usual exec list has %q, which runs any command", c)
 		}
 	}
 	t.Setenv("HOTLOOP_FLOW_DISCOVERY_ENABLED", "false")
-	t.Setenv("HOTLOOP_FLOW_EXEC_ENABLED", "false")
-	if cfg, err = Load(""); err != nil || cfg.Discovery.Enabled || cfg.Exec.Enabled {
+	if cfg, err = Load(""); err != nil || cfg.Discovery.Enabled {
 		t.Errorf("turned off from the environment: %v %+v %+v", err, cfg.Discovery, cfg.Exec)
 	}
 }
@@ -248,6 +244,29 @@ func TestRefusesDiscoveryWithNoAllowlist(t *testing.T) {
 	}
 	if len(cfg.Discovery.AllowedCIDRs) != 2 {
 		t.Fatalf("AllowedCIDRs = %v, want two", cfg.Discovery.AllowedCIDRs)
+	}
+}
+
+// A fresh install has the exec node off. Turning it on from the environment
+// needs commands named, and with them it is on.
+func TestExecShipsOffAndTurnsOnByNamingCommands(t *testing.T) {
+	clearEnv(t)
+	withAdmin(t)
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Exec.Enabled {
+		t.Fatalf("a fresh install has exec on: %+v", cfg.Exec)
+	}
+	t.Setenv("HOTLOOP_FLOW_EXEC_ENABLED", "true")
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "exec.allowedCommands is empty") {
+		t.Fatalf("exec on with no commands named: err = %v, want it refused", err)
+	}
+	t.Setenv("HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS", "ping,date")
+	cfg, err = Load("")
+	if err != nil || !cfg.Exec.Enabled || len(cfg.Exec.AllowedCommands) != 2 {
+		t.Fatalf("exec on with commands named: %v %+v", err, cfg.Exec)
 	}
 }
 
