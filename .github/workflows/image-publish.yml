@@ -66,7 +66,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          PODMAN=podman build/mirror-image.sh ghcr.io/hotloop-io/mirror/library/node:24-alpine ghcr.io/hotloop-io/mirror/library/golang:1.26.12
+          PODMAN=podman build/mirror-image.sh ghcr.io/hotloop-io/mirror/library/node:24-alpine ghcr.io/hotloop-io/mirror/library/golang:1.27.5
           if [[ "$PLATFORMS" == *arm64* ]]; then
             build/mirror-image.sh ghcr.io/hotloop-io/mirror/tonistiigi/binfmt:qemu-v10.2.3-68
           fi
@@ -106,7 +106,7 @@ jobs:
               --build-arg "VERSION=$TAG" \
               --build-arg "COMMIT=$REVISION" \
               --build-arg "NODE_IMAGE=ghcr.io/hotloop-io/mirror/library/node:24-alpine" \
-              --build-arg "GO_IMAGE=ghcr.io/hotloop-io/mirror/library/golang:1.26.12" \
+              --build-arg "GO_IMAGE=ghcr.io/hotloop-io/mirror/library/golang:1.27.5" \
               --label "org.opencontainers.image.version=${TAG#v}" \
               --label "org.opencontainers.image.revision=$REVISION" \
               --label "org.opencontainers.image.created=$CREATED" \
