@@ -8,7 +8,7 @@
 # Separate stage so the Go layers do not rebuild when only the editor changes,
 # and so Node never appears in the runtime image.
 ARG NODE_IMAGE=docker.io/library/node:24-alpine
-ARG GO_IMAGE=docker.io/library/golang:1.26.12
+ARG GO_IMAGE=docker.io/library/golang:1.27.5
 FROM ${NODE_IMAGE} AS editor
 
 WORKDIR /build

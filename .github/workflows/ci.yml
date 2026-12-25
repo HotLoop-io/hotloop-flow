@@ -11,7 +11,7 @@ permissions:
   packages: write # fills the image mirror (build/mirror-image.sh); a fork's token cannot, and falls back
 
 env:
-  GO_VERSION: "1.26.12"
+  GO_VERSION: "1.27.5"
 
 jobs:
   test:
@@ -912,10 +912,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PODMAN: podman
         run: |
-          build/mirror-image.sh ghcr.io/hotloop-io/mirror/library/node:24-alpine ghcr.io/hotloop-io/mirror/library/golang:1.26.12
+          build/mirror-image.sh ghcr.io/hotloop-io/mirror/library/node:24-alpine ghcr.io/hotloop-io/mirror/library/golang:1.27.5
           podman build -t localhost/hotloop-flow:ci \
             --build-arg NODE_IMAGE=ghcr.io/hotloop-io/mirror/library/node:24-alpine \
-            --build-arg GO_IMAGE=ghcr.io/hotloop-io/mirror/library/golang:1.26.12 .
+            --build-arg GO_IMAGE=ghcr.io/hotloop-io/mirror/library/golang:1.27.5 .
 
       - name: THIRD_PARTY_LICENSES is in the image and covers both halves
         run: |
@@ -1009,7 +1009,7 @@ jobs:
         # A test that fails once in a few hundred runs is only worth chasing with
         # its trace and its screenshot, and the runner is gone when the job ends.
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: editor-test-results
           path: web/e2e/test-results
