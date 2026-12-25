@@ -2800,6 +2800,19 @@ read every line you run.
 
 Fireball provides support, SLAs and warranties as HotLoop's commercial partner. EmberNet, HotLoop's Gold Licensee, packages and deploys HotLoop from the App Store. Write to info@hotloop.io.
 
+## Notes From the Guy Who Wrote It
+
+Every flow engine on an edge box dies the same way: quietly, in its sleep, inflated like a tick, until the kubelet takes it
+out back and the only thing in the log is a number nobody can read. So every place a message can pile up has a ceiling
+and a written reason for it. When a sensor starts talking faster than the thing reading it, Flow shows you the queue
+filling up in daylight, where you can see it, instead of eating messages like a goldfish in a snack drawer.
+
+And every deploy writes a record, because after a line stops the first questions are always "what changed," "who
+changed it," and "put it back," in that order, said at a volume. Three `.bak` files answer none of them. The one you need
+is always the fourth. I have been that guy at the whiteboard. I built the record so you don't have to be.
+
+Wire the plant. Review it like code. Then go home, because the engine is not going to wake you up to tell you it's fine.
+
 ## License
 
 The HotLoop Source License Agreement 1.0 (`LicenseRef-HotLoop-Source-1.0`). It is not an open source
