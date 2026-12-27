@@ -20,6 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
+
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -625,6 +629,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
+
       - uses: azure/setup-helm@v5
 
       - uses: actions/setup-go@v7
@@ -813,6 +821,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
+
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -902,6 +914,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
+
       - name: Build the image
         # The license gate lives in the Containerfile, so the only way to know a
         # PR didn't pull in a GPL module or an unlicensed npm package is to
@@ -914,6 +930,7 @@ jobs:
         run: |
           build/mirror-image.sh ghcr.io/hotloop-io/mirror/library/node:24-alpine ghcr.io/hotloop-io/mirror/library/golang:1.27.5
           podman build -t localhost/hotloop-flow:ci \
+            --secret id=hotloop_key,src="$HOTLOOP_DEPLOY_KEY_FILE" \
             --build-arg NODE_IMAGE=ghcr.io/hotloop-io/mirror/library/node:24-alpine \
             --build-arg GO_IMAGE=ghcr.io/hotloop-io/mirror/library/golang:1.27.5 .
 
@@ -935,6 +952,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
 
       - uses: actions/setup-go@v7
         with:
@@ -968,6 +989,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
 
       - uses: actions/setup-go@v7
         with:

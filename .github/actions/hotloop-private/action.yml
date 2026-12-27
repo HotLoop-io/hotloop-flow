@@ -1,0 +1,33 @@
+name: HotLoop private modules
+description: >
+  Lets Go and podman fetch github.com/HotLoop-io/hotloop, the private module
+  whose drivers Flow shares with Gateway, with a read-only deploy key. The key
+  is written outside the checkout and never enters an image layer.
+inputs:
+  key:
+    description: The HOTLOOP_DEPLOY_KEY secret, an ssh private key.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        KEY: ${{ inputs.key }}
+      run: |
+        if [ -z "$KEY" ]; then
+          echo "::error::HOTLOOP_DEPLOY_KEY is empty. Flow builds against HotLoop's private drivers, and a pull request from a fork has no access to the secret."
+          exit 1
+        fi
+        install -d -m 700 "$HOME/.ssh"
+        printf '%s\n' "$KEY" > "$HOME/.ssh/hotloop_deploy"
+        chmod 600 "$HOME/.ssh/hotloop_deploy"
+        # GitHub's published ed25519 host key, so the first fetch trusts nothing it has not been told.
+        echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$HOME/.ssh/hotloop_known_hosts"
+        {
+          echo "GOPRIVATE=github.com/HotLoop-io/*"
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/hotloop_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/hotloop_known_hosts -o StrictHostKeyChecking=yes"
+          echo "GIT_CONFIG_COUNT=1"
+          echo "GIT_CONFIG_KEY_0=url.ssh://git@github.com/HotLoop-io/hotloop.insteadOf"
+          echo "GIT_CONFIG_VALUE_0=https://github.com/HotLoop-io/hotloop"
+          echo "HOTLOOP_DEPLOY_KEY_FILE=$HOME/.ssh/hotloop_deploy"
+        } >> "$GITHUB_ENV"

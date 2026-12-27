@@ -14,6 +14,7 @@ import (
 	"github.com/HotLoop-io/hotloop-flow/internal/engine"
 	"github.com/HotLoop-io/hotloop-flow/internal/netbind"
 	"github.com/HotLoop-io/hotloop-flow/internal/node"
+	"github.com/HotLoop-io/hotloop/driverkit"
 	"github.com/simonvetter/modbus"
 )
 
@@ -63,8 +64,8 @@ type nrModbusClient struct {
 // nrConn is one connection to the device, on one interface. Each has its own
 // lock, so a device that does not answer on one VLAN does not hold up another.
 type nrConn struct {
-	mu sync.Mutex
-	cl *modbus.ModbusClient
+	mu   sync.Mutex
+	sess *driverkit.Session
 }
 
 var _ modbusTarget = (*nrModbusClient)(nil)
@@ -204,25 +205,23 @@ func (c *nrModbusClient) Close(context.Context, bool) error {
 	var first error
 	for _, nc := range conns {
 		nc.mu.Lock()
-		if nc.cl != nil {
-			if err := nc.cl.Close(); err != nil && first == nil {
-				first = err
-			}
-			nc.cl = nil
+		if nc.sess != nil {
+			nc.sess.Close()
+			nc.sess = nil
 		}
 		nc.mu.Unlock()
 	}
 	return first
 }
 
-func (c *nrModbusClient) do(unit *uint8, fn func(*modbus.ModbusClient) error) error {
+func (c *nrModbusClient) do(unit *uint8, fn func(*mbConn) error) error {
 	return c.doOn("", unit, fn)
 }
 
 // ifaceTarget is a Modbus target that can open a connection on a named network
 // interface, a request at a time.
 type ifaceTarget interface {
-	doOn(iface string, unit *uint8, fn func(*modbus.ModbusClient) error) error
+	doOn(iface string, unit *uint8, fn func(*mbConn) error) error
 }
 
 // effectiveInterface is the interface a request uses: the one it names, else
@@ -236,7 +235,7 @@ func (c *nrModbusClient) effectiveInterface(iface string) string {
 
 // doOn runs fn on the connection for an interface, opening it first if there is
 // none. Each interface has its own connection and its own lock.
-func (c *nrModbusClient) doOn(iface string, unit *uint8, fn func(*modbus.ModbusClient) error) error {
+func (c *nrModbusClient) doOn(iface string, unit *uint8, fn func(*mbConn) error) error {
 	iface = c.effectiveInterface(iface)
 	c.mu.Lock()
 	nc := c.conns[iface]
@@ -248,43 +247,42 @@ func (c *nrModbusClient) doOn(iface string, unit *uint8, fn func(*modbus.ModbusC
 
 	nc.mu.Lock()
 	defer nc.mu.Unlock()
-	if nc.cl == nil {
-		conf := &modbus.ClientConfiguration{
-			URL:      c.url,
-			Timeout:  c.timeout,
-			Speed:    c.baud,
-			DataBits: c.dataBits,
-			StopBits: c.stopBits,
-			Parity:   c.parity,
-			Logger:   log.New(io.Discard, "", 0),
+	if nc.sess == nil {
+		l := mbLink{url: c.url, timeout: c.timeout, unit: c.unit, serial: c.serial,
+			baud: c.baud, dataBits: c.dataBits, stopBits: c.stopBits, parity: c.parityName()}
+		if !c.serial {
+			l.iface = iface
 		}
-		if iface != "" && !c.serial {
-			conf.Dialer = func(network, address string, timeout time.Duration) (net.Conn, error) {
-				return netbind.DialTimeout(iface, network, address, timeout)
-			}
-		}
-		cl, err := modbus.NewClient(conf)
+		sess, err := l.open()
 		if err != nil {
 			return err
 		}
-		if err := cl.Open(); err != nil {
-			return err
-		}
-		nc.cl = cl
+		nc.sess = sess
 	}
 	u := c.unit
 	if unit != nil {
 		u = *unit
 	}
-	if err := nc.cl.SetUnitId(u); err != nil {
+	if err := nc.sess.SetUnit(u); err != nil {
 		return err
 	}
-	err := fn(nc.cl)
+	err := fn(&mbConn{nc.sess})
 	if err != nil && !modbusKeepsConnection(err) {
-		_ = nc.cl.Close()
-		nc.cl = nil
+		nc.sess.Close()
+		nc.sess = nil
 	}
 	return err
+}
+
+// parityName is the driver's word for the serial parity the config named.
+func (c *nrModbusClient) parityName() string {
+	switch c.parity {
+	case modbus.PARITY_EVEN:
+		return "even"
+	case modbus.PARITY_ODD:
+		return "odd"
+	}
+	return "none"
 }
 
 // modbustcp-server is the config node of node-red-contrib-modbustcp's read and
@@ -585,7 +583,7 @@ func nrExec(svc node.Services, tgt modbusTarget, iface string, req nrRequest) (n
 	if req.unit != nil {
 		unit = *req.unit
 	}
-	exec := func(c *modbus.ModbusClient) error {
+	exec := func(c *mbConn) error {
 		var err error
 		a := uint16(req.address)
 		q := uint16(req.quantity)

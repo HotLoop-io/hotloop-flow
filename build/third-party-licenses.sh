@@ -96,7 +96,7 @@ goos=$(go env GOOS) goarch=$(go env GOARCH)
 
 # go-licenses' own gate: fails on a module with no license file at all, or one
 # whose license isn't on the list.
-if ! go-licenses check "$@" --ignore "$self" \
+if ! go-licenses check "$@" --ignore "$self" --ignore github.com/HotLoop-io/hotloop \
     --allowed_licenses="$(IFS=,; echo "${ALLOWED[*]}")" 2>"$work/check.log"; then
   grep -v '^W[0-9]' "$work/check.log" >&2 || true
   fail "go-licenses check refused the graph for $goos/$goarch (above)."
@@ -109,7 +109,7 @@ cat >"$work/rows.tpl" <<'EOF'
 {{ range . }}{{ .Name }}	{{ .Version }}	{{ .LicenseName }}	{{ .LicensePath }}
 {{ end }}
 EOF
-if ! go-licenses report "$@" --ignore "$self" --template "$work/rows.tpl" \
+if ! go-licenses report "$@" --ignore "$self" --ignore github.com/HotLoop-io/hotloop --template "$work/rows.tpl" \
     >"$work/rows" 2>"$work/report.log"; then
   grep -v '^W[0-9]' "$work/report.log" >&2 || true
   fail "go-licenses report failed for $goos/$goarch (above)."

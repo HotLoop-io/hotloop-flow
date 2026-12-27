@@ -45,6 +45,10 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
+      - uses: ./.github/actions/hotloop-private
+        with:
+          key: ${{ secrets.HOTLOOP_DEPLOY_KEY }}
+
       - name: Refuse to build anything that is not a version tag
         # Belt and braces. The trigger above already restricts this, but a
         # future edit to the trigger would silently start publishing untagged
@@ -103,6 +107,7 @@ jobs:
           for ARCH in "${PLAT[@]}"; do
             podman build \
               --platform "linux/$ARCH" \
+              --secret id=hotloop_key,src="$HOTLOOP_DEPLOY_KEY_FILE" \
               --build-arg "VERSION=$TAG" \
               --build-arg "COMMIT=$REVISION" \
               --build-arg "NODE_IMAGE=ghcr.io/hotloop-io/mirror/library/node:24-alpine" \
