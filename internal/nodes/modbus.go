@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"math"
 	"net"
 	"strconv"
@@ -17,6 +16,7 @@ import (
 	"github.com/HotLoop-io/hotloop-flow/internal/engine"
 	"github.com/HotLoop-io/hotloop-flow/internal/netbind"
 	"github.com/HotLoop-io/hotloop-flow/internal/node"
+	"github.com/HotLoop-io/hotloop/driverkit"
 	"github.com/simonvetter/modbus"
 )
 
@@ -49,7 +49,7 @@ type modbusTarget interface {
 	// with the unit id set for this request. A failure that says the
 	// connection can't be trusted any more closes it, so the next request
 	// starts from a fresh socket.
-	do(unit *uint8, fn func(c *modbus.ModbusClient) error) error
+	do(unit *uint8, fn func(c *mbConn) error) error
 	// address is host:port, for messages.
 	address() string
 	// defaultUnit is the unit id the server config carries.
@@ -69,8 +69,8 @@ type modbusServer struct {
 	timeout time.Duration
 	iface   string // the network interface its socket binds to
 
-	mu sync.Mutex
-	cl *modbus.ModbusClient
+	mu   sync.Mutex
+	sess *driverkit.Session
 }
 
 func registerModbusConfig() {
@@ -152,54 +152,36 @@ func (s *modbusServer) requestTimeout() time.Duration { return s.timeout }
 func (s *modbusServer) Close(context.Context, bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cl != nil {
-		err := s.cl.Close()
-		s.cl = nil
-		return err
+	if s.sess != nil {
+		s.sess.Close()
+		s.sess = nil
 	}
 	return nil
 }
 
-func (s *modbusServer) do(unit *uint8, fn func(c *modbus.ModbusClient) error) error {
+func (s *modbusServer) do(unit *uint8, fn func(c *mbConn) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.cl == nil {
-		conf := &modbus.ClientConfiguration{
-			URL:     "tcp://" + s.address(),
-			Timeout: s.timeout,
-			// The library logs to stdout when it isn't given a logger. What
-			// went wrong comes back as the error, which is the one place an
-			// operator will look.
-			Logger: log.New(io.Discard, "", 0),
-		}
-		if s.iface != "" {
-			iface := s.iface
-			conf.Dialer = func(network, address string, timeout time.Duration) (net.Conn, error) {
-				return netbind.DialTimeout(iface, network, address, timeout)
-			}
-		}
-		cl, err := modbus.NewClient(conf)
+	if s.sess == nil {
+		sess, err := mbLink{url: "tcp://" + s.address(), timeout: s.timeout, iface: s.iface, unit: s.unit}.open()
 		if err != nil {
 			return err
 		}
-		if err := cl.Open(); err != nil {
-			return err
-		}
-		s.cl = cl
+		s.sess = sess
 	}
 
 	u := s.unit
 	if unit != nil {
 		u = *unit
 	}
-	if err := s.cl.SetUnitId(u); err != nil {
+	if err := s.sess.SetUnit(u); err != nil {
 		return err
 	}
-	err := fn(s.cl)
+	err := fn(&mbConn{s.sess})
 	if err != nil && !modbusKeepsConnection(err) {
-		_ = s.cl.Close()
-		s.cl = nil
+		s.sess.Close()
+		s.sess = nil
 	}
 	return err
 }
@@ -814,26 +796,9 @@ func (n *modbusReadNode) Receive(ctx context.Context, m *engine.Msg, out node.Em
 		if n.unit != nil {
 			unit = *n.unit
 		}
-		err = tgt.do(n.unit, func(c *modbus.ModbusClient) error {
-			switch n.area {
-			case "coil":
-				bs, err := c.ReadCoils(uint16(address), uint16(quantity))
-				values = boolsToAny(bs)
-				return err
-			case "discrete":
-				bs, err := c.ReadDiscreteInputs(uint16(address), uint16(quantity))
-				values = boolsToAny(bs)
-				return err
-			}
-			rt := modbus.HOLDING_REGISTER
-			if n.area == "input" {
-				rt = modbus.INPUT_REGISTER
-			}
-			ws, err := c.ReadRegisters(uint16(address), uint16(words), rt)
-			if err != nil {
-				return err
-			}
-			values, err = decodeModbusWords(ws, n.dtype, n.little, n.lowFirst)
+		err = tgt.do(n.unit, func(c *mbConn) error {
+			var err error
+			values, err = c.readTyped(n.area, address, quantity, n.dtype, n.little, n.lowFirst)
 			return err
 		})
 		if err != nil {
@@ -1121,16 +1086,11 @@ func (n *modbusWriteNode) Receive(ctx context.Context, m *engine.Msg, out node.E
 		if n.unit != nil {
 			unit = *n.unit
 		}
-		err = tgt.do(n.unit, func(c *modbus.ModbusClient) error {
-			switch {
-			case n.area == "coil" && len(bits) == 1:
-				return c.WriteCoil(uint16(address), bits[0])
-			case n.area == "coil":
+		err = tgt.do(n.unit, func(c *mbConn) error {
+			if n.area == "coil" {
 				return c.WriteCoils(uint16(address), bits)
-			case len(words) == 1:
-				return c.WriteRegister(uint16(address), words[0])
 			}
-			return c.WriteRegisters(uint16(address), words)
+			return c.writeTyped(address, items, words, n.dtype, n.little, n.lowFirst)
 		})
 		if err != nil {
 			return n.fail(out, explainModbus(addr, unit, tgt.requestTimeout(), what, err))

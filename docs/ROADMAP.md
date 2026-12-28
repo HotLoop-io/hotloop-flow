@@ -394,10 +394,18 @@ answers, because the reasons are what stops somebody reopening them.
 
 Decided 2026-10-03:
 
-- **Industrial nodes get built in Flow,** on the same open source libraries the
-  HotLoop drivers use. HotLoop's drivers stay HotLoop's. Flow keeps its own license, which was
-  Apache-2.0 when this was decided and is now the HotLoop Source License Agreement 1.0,
-  which replaced the EmberNet Source License 1.0 and, before it, the Business Source License 1.1 it carried from 2.2.0.
+- **Flow reads and writes your PLCs with the drivers Gateway polls them with.**
+  Decided 2026-10-03 as "industrial nodes get built in Flow on the same libraries,
+  and HotLoop's drivers stay HotLoop's", and changed 2026-12-26. The reason in
+  October was the license: Flow was Apache-2.0, and an Apache repository cannot
+  import code under another license. Since 2026-11-19 every HotLoop product, Flow
+  included, is under the HotLoop Source License Agreement 1.0, so that reason is
+  gone. One driver per protocol means a register decodes to the same number in
+  Flow and in Gateway, and a fix to a driver lands in both. Modbus moved first,
+  and the other protocols follow one at a time, each with a test that runs the old
+  node and the shared driver on the same device and compares the answers. The
+  drivers come from the private `HotLoop-io/hotloop` module through its
+  `driverkit` package. Node-RED imports and exports are untouched.
 - **Flow stays its own product and is never embedded in HotLoop.** It runs next
   to HotLoop and talks to HotLoop's API from the outside, which is what the
   Phase 5 HotLoop nodes do, and that's the whole relationship.

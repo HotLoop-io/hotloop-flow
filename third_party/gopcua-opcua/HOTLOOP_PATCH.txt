@@ -1,0 +1,29 @@
+This is github.com/gopcua/opcua v0.9.1 (MIT, LICENSE), the OPC UA client HotLoop's
+drivers use, with its tests, examples, cmd, server, monitor and schema left out and
+one change. HotLoop's go.mod replaces the module with this directory.
+
+1. Passwords over 64 bytes. uasc/secure_channel_crypto.go (EncryptUserPassword)
+   and uasc/rsa_encrypted_secret.go (new). v0.9.1 always encrypts a user name
+   password in the legacy format (OPC 10000-4 7.40.2.2): a length, the password
+   and the server's nonce, RSA encrypted block after block. OPC 10000-4 7.40.4
+   says a password over 64 bytes on an RSA policy goes as an RsaEncryptedSecret
+   (7.40.2.4) instead, which the OPC Foundation's own server expects, and the
+   encryption algorithm is then left empty. EncryptUserPassword now does that
+   for a password over 64 bytes on Basic128Rsa15, Basic256, Basic256Sha256,
+   Aes128_Sha256_RsaOaep and Aes256_Sha256_RsaPss, and sends the legacy format
+   for 64 bytes or fewer, as before. The format matches UA-.NETStandard 2.0.2's
+   UserNameIdentityTokenHandler and EncryptedSecret, and it is proved against
+   that stack's Reference Server and against HotLoop's own server
+   (internal/opcuaserver/interop_test.go, rsa_secret_test.go). Not offered
+   upstream yet; when gopcua releases it, the copy goes and go.mod returns to the
+   upstream module.
+
+   A server written before 7.40.4 (HotLoop 4.24.0 and earlier, anything built on
+   awcullen/opcua v1.4.0) reads the legacy format only, and answers an
+   RsaEncryptedSecret with BadIdentityTokenInvalid. So client.go (ActivateSession)
+   sends the same password once more in the legacy format after that answer, or
+   after BadIdentityTokenRejected, and only for a password over 64 bytes that went
+   as an RsaEncryptedSecret. A server that reads the new format answers a wrong
+   password with BadUserAccessDenied, which does not retry. Without this, a
+   65 to 72 byte password that worked against a 4.24.0 server stopped working the
+   day the client changed (internal/opcuaserver TestInteropHotLoopClientToLegacyServer).

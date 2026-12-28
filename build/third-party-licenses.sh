@@ -96,7 +96,7 @@ goos=$(go env GOOS) goarch=$(go env GOARCH)
 
 # go-licenses' own gate: fails on a module with no license file at all, or one
 # whose license isn't on the list.
-if ! go-licenses check "$@" --ignore "$self" \
+if ! go-licenses check "$@" --ignore "$self" --ignore github.com/HotLoop-io/hotloop \
     --allowed_licenses="$(IFS=,; echo "${ALLOWED[*]}")" 2>"$work/check.log"; then
   grep -v '^W[0-9]' "$work/check.log" >&2 || true
   fail "go-licenses check refused the graph for $goos/$goarch (above)."
@@ -109,7 +109,7 @@ cat >"$work/rows.tpl" <<'EOF'
 {{ range . }}{{ .Name }}	{{ .Version }}	{{ .LicenseName }}	{{ .LicensePath }}
 {{ end }}
 EOF
-if ! go-licenses report "$@" --ignore "$self" --template "$work/rows.tpl" \
+if ! go-licenses report "$@" --ignore "$self" --ignore github.com/HotLoop-io/hotloop --template "$work/rows.tpl" \
     >"$work/rows" 2>"$work/report.log"; then
   grep -v '^W[0-9]' "$work/report.log" >&2 || true
   fail "go-licenses report failed for $goos/$goarch (above)."
@@ -153,6 +153,8 @@ go version -m "$bin" | awk '
 [ -s "$work/linked" ] || fail "$bin carries no module build info. Was it built from this module?"
 missing=""
 while IFS=$'\t' read -r mod ver; do
+  # HotLoop's own driver module (private, under the HotLoop Source License Agreement 1.0) is ours, never third party: it is ignored above and not listed.
+  [ "$mod" = github.com/HotLoop-io/hotloop ] && continue
   awk -F'\t' -v m="$mod" -v v="$ver" '
     ($1 == m || index($1, m "/") == 1) && $2 == v { found = 1 }
     END { exit !found }' "$work/rows" || missing="$missing    $mod $ver"$'\n'

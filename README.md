@@ -2711,6 +2711,10 @@ hotloop-flow/
 
 ## Building
 
+Flow reads and writes your PLCs with the same drivers Gateway polls them with, so the build fetches
+`github.com/HotLoop-io/hotloop` with the access every HotLoop member has: set `GOPRIVATE=github.com/HotLoop-io/*`
+and sign in to GitHub over ssh.
+
 ```bash
 cd web && npm install && npm run build && cd ..
 go test ./...

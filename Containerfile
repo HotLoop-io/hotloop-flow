@@ -39,8 +39,20 @@ COPY go.mod go.sum ./
 # gos7 is a patched copy in this tree (go.mod replaces it), so it has to be here
 # before the modules are fetched.
 COPY third_party ./third_party
+# github.com/HotLoop-io/hotloop is private: Flow shares Gateway's drivers through
+# it. The read-only deploy key arrives as a build secret (podman build --secret
+# id=hotloop_key,src=<key file>), is mounted for this one step, and never lands
+# in a layer. GitHub's ed25519 host key is written here so the fetch trusts
+# nothing it was not told.
+ENV GOPRIVATE=github.com/HotLoop-io/*
 RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download
+    --mount=type=secret,id=hotloop_key,target=/run/secrets/hotloop_key,mode=0400 \
+    echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /tmp/known_hosts && \
+    GIT_SSH_COMMAND='ssh -i /run/secrets/hotloop_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/known_hosts -o StrictHostKeyChecking=yes' \
+    GIT_CONFIG_COUNT=1 \
+    GIT_CONFIG_KEY_0=url.ssh://git@github.com/HotLoop-io/hotloop.insteadOf \
+    GIT_CONFIG_VALUE_0=https://github.com/HotLoop-io/hotloop \
+    go mod download && rm -f /tmp/known_hosts
 
 # Reads the binary's import graph to write THIRD_PARTY_LICENSES below. The
 # binary lands in /go/bin, outside the cache mount, so it stays in the layer.
