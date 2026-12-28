@@ -153,6 +153,8 @@ go version -m "$bin" | awk '
 [ -s "$work/linked" ] || fail "$bin carries no module build info. Was it built from this module?"
 missing=""
 while IFS=$'\t' read -r mod ver; do
+  # HotLoop's own driver module (private, under the HotLoop Source License Agreement 1.0) is ours, never third party: it is ignored above and not listed.
+  [ "$mod" = github.com/HotLoop-io/hotloop ] && continue
   awk -F'\t' -v m="$mod" -v v="$ver" '
     ($1 == m || index($1, m "/") == 1) && $2 == v { found = 1 }
     END { exit !found }' "$work/rows" || missing="$missing    $mod $ver"$'\n'
