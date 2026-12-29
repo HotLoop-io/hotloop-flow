@@ -136,17 +136,14 @@ jobs:
           for i in $(seq 1 30); do nc -z localhost 1883 && exit 0; sleep 1; done
           sudo podman logs mosquitto; exit 1
 
-      - name: Fetch the published JSONata test suite
-        # The suite is jsonata-js's own, cloned at the pinned tag and checked
-        # against the commit the tag pointed at when the expected count was
-        # written down. Cloned rather than committed for the same reason the
-        # WASM guest is built rather than committed: 1,347 files of somebody
-        # else's test data in this repository would be reviewed by nobody.
+      - name: Point the tests at the vendored upstream files
+        # The JSONata suite (jsonata-js v2.2.2, MIT) and Eclipse's Sparkplug B schema (EPL-2.0) are committed under testdata/upstream with their
+        # licenses and a SHA-256 for every file, so a run never depends on a live download: a 503 from raw.githubusercontent.com failed this job
+        # once. The manifest is checked first, so a file that drifted fails here instead of inside a test.
         run: |
-          git -c advice.detachedHead=false clone -q --depth 1 --branch v2.2.2 \
-            https://github.com/jsonata-js/jsonata.git "$RUNNER_TEMP/jsonata-js"
-          test "$(git -C "$RUNNER_TEMP/jsonata-js" rev-parse HEAD)" = 6c7e95fdbf4405a1e741852a7cd8cd985b4305bb
-          echo "HOTLOOP_FLOW_JSONATA_SUITE=$RUNNER_TEMP/jsonata-js/test/test-suite" >> "$GITHUB_ENV"
+          build/verify-upstream.sh
+          echo "HOTLOOP_FLOW_JSONATA_SUITE=$GITHUB_WORKSPACE/testdata/upstream/jsonata-test-suite" >> "$GITHUB_ENV"
+          echo "HOTLOOP_FLOW_SPARKPLUG_PROTO=$GITHUB_WORKSPACE/testdata/upstream/sparkplug_b.proto" >> "$GITHUB_ENV"
 
       - name: Start a Mosquitto that requires a password
         # The rollback test deletes an MQTT subscriber, rolls back, and checks
@@ -295,17 +292,6 @@ jobs:
             echo "HOTLOOP_FLOW_TEST_HOTLOOP_MCP_TOKEN=$MCPTOK"
             echo "HOTLOOP_FLOW_TEST_HOTLOOP_MODBUS=127.0.0.1:5020"
           } >> "$GITHUB_ENV"
-
-      - name: Fetch the Sparkplug B schema
-        # The Sparkplug tests compile Eclipse's own schema and read and write the
-        # wire with Google's protobuf, which is how a hand-written encoder gets
-        # checked by something that isn't itself. The file is EPL-2.0, so it is
-        # fetched at a commit and checked against a hash instead of sitting in
-        # this repository, the same way the JSONata suite is.
-        run: |
-          curl -fsSL "https://raw.githubusercontent.com/eclipse/tahu/46f25e79f34234e6145d11108660dfd9133ae50d/sparkplug_b/sparkplug_b.proto" -o "$RUNNER_TEMP/sparkplug_b.proto"
-          echo "4432c5c483b7fb9732d0594c98a2e97dca5e517e39c5374a8b918d837f0b4a19  $RUNNER_TEMP/sparkplug_b.proto" | sha256sum -c -
-          echo "HOTLOOP_FLOW_SPARKPLUG_PROTO=$RUNNER_TEMP/sparkplug_b.proto" >> "$GITHUB_ENV"
 
       - name: Test with race detector
         # The race detector needs cgo. This is the test build only — the shipped
@@ -849,7 +835,7 @@ jobs:
         run: |
           sha="${CANON_SHA:-$(gh api repos/HotLoop-io/HotLoop-io/commits/main --jq .sha)}"
           echo "canonical HotLoop-io/HotLoop-io at $sha"
-          curl -fsSL "https://raw.githubusercontent.com/HotLoop-io/HotLoop-io/$sha/brand/tokens.css" -o "$RUNNER_TEMP/canonical-tokens.css"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "https://raw.githubusercontent.com/HotLoop-io/HotLoop-io/$sha/brand/tokens.css" -o "$RUNNER_TEMP/canonical-tokens.css"
           diff -u --strip-trailing-cr "$RUNNER_TEMP/canonical-tokens.css" web/src/tokens.css
 
       - name: Type-check and build the editor bundle

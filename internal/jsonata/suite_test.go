@@ -23,14 +23,11 @@ import (
 
 // The published JSONata test suite, from jsonata-js, run through this package.
 //
-// The suite is not committed. CI clones jsonata-js at the pinned tag below,
-// checks the commit, and points HOTLOOP_FLOW_JSONATA_SUITE at it, the same way
-// it builds the WASM guest rather than committing it: 1,347 files of somebody
-// else's test data in this repository would be reviewed by nobody and could
-// drift from the release it claims to be. To run it locally:
+// The suite is committed under testdata/upstream/jsonata-test-suite, verbatim from jsonata-js at the pinned tag below, with its MIT license and a
+// SHA-256 for every file (build/verify-upstream.sh), so a run never depends on a live download. CI points HOTLOOP_FLOW_JSONATA_SUITE at it. To run
+// it locally:
 //
-//	git clone --depth 1 --branch v2.2.2 https://github.com/jsonata-js/jsonata.git /tmp/jsonata-js
-//	HOTLOOP_FLOW_JSONATA_SUITE=/tmp/jsonata-js/test/test-suite go test ./internal/jsonata/ -run Suite -v
+//	HOTLOOP_FLOW_JSONATA_SUITE=$PWD/testdata/upstream/jsonata-test-suite go test ./internal/jsonata/ -run Suite -v
 //
 // Every case either passes or fails. Nothing is skipped, and the set that
 // fails is asserted exactly, so a gnata upgrade that fixes a case shows up here
