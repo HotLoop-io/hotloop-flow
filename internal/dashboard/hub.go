@@ -575,7 +575,7 @@ func (h *Hub) Handler(base string) http.Handler {
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = "/" + rel
 			files.ServeHTTP(w, r2)
-		case rel == "app.js" || rel == "app.css":
+		case rel == "app.js" || rel == "app.css" || rel == "osk.js" || rel == "osk-logic.js":
 			w.Header().Set("Cache-Control", "no-cache")
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = "/" + rel

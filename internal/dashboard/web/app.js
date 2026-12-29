@@ -16,9 +16,18 @@
   var EN = { title: "Glass", menu: "Menu", connection: "Connection to the server", tabs: "Tabs",
     empty_1: "Nothing is in HotLoop Glass yet.", empty_2: "Add ui_tab, ui_group and widget nodes to a flow and deploy it.",
     decrease: "Decrease", increase: "Increase", value: "value", "switch": "switch", text: "text", no_value: "no value",
-    no_data: "No data", language: "Language" };
+    no_data: "No data", language: "Language",
+    osk_keyboard: "On-screen keyboard", osk_numpad: "Number pad", osk_hide: "Hide keyboard", osk_backspace: "Backspace", osk_clear: "Clear",
+    osk_enter: "Enter", osk_space: "Space", osk_shift: "Shift", osk_symbols: "Numbers and symbols", osk_letters: "Letters",
+    osk_plus_minus: "Plus or minus", osk_point: "Decimal point", osk_range: "Allowed {{min}} to {{max}}", osk_from: "Allowed from {{min}}",
+    osk_up_to: "Allowed up to {{max}}", osk_not_a_number: "Enter a number.", osk_lowest: "The lowest allowed is {{min}}.",
+    osk_highest: "The highest allowed is {{max}}.", osk_mode_auto: "Automatic: touch screens and panels", osk_mode_always: "Always on, for a mouse too",
+    osk_mode_off: "Off", osk_set_by_address: "This screen's address says keys={{value}}, and that wins over this choice." };
   var T = EN, lang = "en";
   function t(key) { return T[key] || EN[key] || key; }
+  // The on-screen keyboard (osk.js) speaks the page's language.
+  window.glassT = t;
+  window.glassLang = function () { return lang; };
   function matchLang(tag) {
     tag = String(tag || "").toLowerCase();
     if (!tag || tag === "*") return null;
@@ -48,7 +57,9 @@
   // setLang loads a catalog and then runs after. A catalog that cannot be read leaves English.
   function setLang(code, after) {
     var done = function (messages) {
-      T = messages || EN; lang = messages ? code : "en"; applyStatic(); if (after) after();
+      T = messages || EN; lang = messages ? code : "en"; applyStatic();
+      document.dispatchEvent(new Event("glass-lang"));
+      if (after) after();
     };
     if (code === "en") return done(null);
     fetch(base + "i18n/" + encodeURIComponent(code) + ".json", { cache: "no-cache" })
