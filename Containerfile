@@ -9,7 +9,7 @@
 # and so Node never appears in the runtime image.
 ARG NODE_IMAGE=docker.io/library/node:24-alpine
 ARG GO_IMAGE=docker.io/library/golang:1.27.5
-FROM ${NODE_IMAGE} AS editor
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS editor
 
 WORKDIR /build
 # Copy the manifests first so the dependency layer caches independently of the
@@ -29,7 +29,7 @@ RUN npm run build
 RUN node third-party-licenses.mjs meta.json /build/THIRD_PARTY_LICENSES.editor
 
 # ── Go build ─────────────────────────────────────────────────────────────────
-FROM ${GO_IMAGE} AS builder
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS builder
 
 WORKDIR /src
 
