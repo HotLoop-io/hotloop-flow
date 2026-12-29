@@ -86,7 +86,7 @@ func startParity(t *testing.T) (*paritySlave, *mbConn) {
 		t.Fatal(err)
 	}
 	t.Cleanup(sess.Close)
-	return s, &mbConn{sess}
+	return s, &mbConn{s: sess, device: "sim/unit1", actor: "flow:test/node"}
 }
 
 var parityOrders = []struct{ little, low bool }{{false, false}, {false, true}, {true, false}, {true, true}}

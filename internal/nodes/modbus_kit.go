@@ -6,8 +6,12 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"time"
 
+	"github.com/HotLoop-io/hotloop-flow/internal/engine"
+	"github.com/HotLoop-io/hotloop-flow/internal/writegate"
 	"github.com/HotLoop-io/hotloop/driverkit"
 	"github.com/simonvetter/modbus"
 )
@@ -66,7 +70,12 @@ func (l mbLink) open() (*driverkit.Session, error) {
 // mbConn is one live connection, set to one request's unit id. The same
 // method names the nodes used on the library's client, so the Node-RED nodes
 // read as they did.
-type mbConn struct{ s *driverkit.Session }
+type mbConn struct {
+	s *driverkit.Session
+	// device names the equipment this connection is to (host:port and unit), and actor the flow and node that is using it. A write goes through
+	// the write gate under both names, so the audit row says what was written, to what and by whom.
+	device, actor string
+}
 
 // run asks the driver for tags and turns anything but a clean answer into the
 // error the library would have returned. The driver reports a request that
@@ -146,7 +155,7 @@ func (c *mbConn) WriteCoils(addr uint16, bs []bool) error {
 	for i, b := range bs {
 		vs[i] = driverkit.BoolValue(b)
 	}
-	return c.s.WriteBlock(context.Background(), driverkit.Tag{Name: "w", Address: "coil:" + strconv.Itoa(int(addr)), Enabled: true, Writable: true}, vs)
+	return c.writeBlock(driverkit.Tag{Name: "w", Address: "coil:" + strconv.Itoa(int(addr)), Enabled: true, Writable: true}, vs)
 }
 
 func (c *mbConn) WriteRegister(addr uint16, w uint16) error {
@@ -158,7 +167,7 @@ func (c *mbConn) WriteRegisters(addr uint16, ws []uint16) error {
 	for i, w := range ws {
 		vs[i] = driverkit.IntValue(int64(w))
 	}
-	return c.s.WriteBlock(context.Background(), driverkit.Tag{Name: "w", Address: "holding:" + strconv.Itoa(int(addr)) + ":uint16", Enabled: true, Writable: true}, vs)
+	return c.writeBlock(driverkit.Tag{Name: "w", Address: "holding:" + strconv.Itoa(int(addr)) + ":uint16", Enabled: true, Writable: true}, vs)
 }
 
 // modbusLayout is the driver's name for Flow's two order settings. Big and high
@@ -230,8 +239,47 @@ func (c *mbConn) writeTyped(addr int, items []any, words []uint16, t modbusType,
 		}
 		vs[i] = driverkit.FloatValue(f)
 	}
-	return c.s.WriteBlock(context.Background(), driverkit.Tag{
+	return c.writeBlock(driverkit.Tag{
 		Name: "w", Address: "holding:" + strconv.Itoa(addr) + ":" + t.name + ":" + modbusLayout(little, lowFirst),
 		Enabled: true, Writable: true,
 	}, vs)
+}
+
+// writeBlock makes one write request, through the write gate when one is installed (every running Flow installs it at start). The gate checks the
+// master switch, the target's writable flag and range, records the attempt before the value is sent and its outcome after, and a refusal comes back
+// as an error that says why, without anything reaching the equipment.
+func (c *mbConn) writeBlock(tag driverkit.Tag, vs []driverkit.Value) error {
+	send := func(ctx context.Context) error { return c.s.WriteBlock(ctx, tag, vs) }
+	w := writeGate.Load()
+	if w == nil {
+		return send(context.Background())
+	}
+	shown := make([]string, len(vs))
+	for i, v := range vs {
+		shown[i] = v.Display()
+	}
+	req := writegate.Request{Device: c.device, Tag: tag.Address, Actor: c.actor, Display: shown[0]}
+	if len(vs) == 1 {
+		if f, ok := vs[0].AsFloat(); ok {
+			req.Number = &f
+		}
+	} else {
+		req.Display = "[" + strings.Join(shown, " ") + "]"
+	}
+	return w.Do(context.Background(), req, send)
+}
+
+// writeGate is the write gate every Modbus write goes through. cmd/hotloop-flow installs it once its state database is open.
+var writeGate atomic.Pointer[writegate.Writer]
+
+// SetWriteGate installs the write gate, or removes it with nil.
+func SetWriteGate(w *writegate.Writer) { writeGate.Store(w) }
+
+// actorOf names the flow and the node a write comes from, for the audit row.
+func actorOf(n *engine.Node) string {
+	name := n.Name
+	if name == "" {
+		name = n.ID
+	}
+	return "flow:" + n.Z + "/" + name
 }

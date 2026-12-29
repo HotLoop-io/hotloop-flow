@@ -104,6 +104,9 @@ func OpenSQLite(path string, opts SQLiteOptions) (*SQLite, error) {
 // Path returns the database file.
 func (s *SQLite) Path() string { return s.path }
 
+// DB is the open database, for the tables a package keeps beside the context and the queues (the write gate's tags and audit trail).
+func (s *SQLite) DB() *sql.DB { return s.db }
+
 // Close checkpoints the log and closes the file.
 func (s *SQLite) Close() error {
 	_, _ = s.db.Exec("PRAGMA wal_checkpoint(TRUNCATE)")

@@ -266,7 +266,7 @@ func (c *nrModbusClient) doOn(iface string, unit *uint8, fn func(*mbConn) error)
 	if err := nc.sess.SetUnit(u); err != nil {
 		return err
 	}
-	err := fn(&mbConn{nc.sess})
+	err := fn(&mbConn{s: nc.sess, device: fmt.Sprintf("%s/unit%d", c.url, u)})
 	if err != nil && !modbusKeepsConnection(err) {
 		nc.sess.Close()
 		nc.sess = nil
@@ -340,6 +340,7 @@ type nrRequest struct {
 	address  int
 	quantity int
 	value    any // writes
+	actor    string
 }
 
 type nrResult struct {
@@ -585,6 +586,7 @@ func nrExec(svc node.Services, tgt modbusTarget, iface string, req nrRequest) (n
 	}
 	exec := func(c *mbConn) error {
 		var err error
+		c.actor = req.actor
 		a := uint16(req.address)
 		q := uint16(req.quantity)
 		switch req.fc {
@@ -666,6 +668,7 @@ type nrModbusNode struct {
 	kind   nrKind
 	cfgID  string
 	svc    node.Services
+	actor  string
 	target modbusTarget
 
 	// Configured request (getter, read, write).
@@ -791,6 +794,7 @@ func newNRModbusNode(kind nrKind, def *node.Definition) (node.Node, error) {
 		kind:        kind,
 		cfgID:       p.PropString("server", ""),
 		svc:         def.Services,
+		actor:       actorOf(p),
 		dataType:    p.PropString("dataType", "HoldingRegister"),
 		keepMsg:     p.PropBool("keepMsgProperties", false),
 		emptyOnFail: p.PropBool("emptyMsgOnFail", false),
@@ -990,6 +994,7 @@ func (n *nrModbusNode) run(in *engine.Msg, out node.Emitter) {
 		n.fail(out, in, err)
 		return
 	}
+	req.actor = n.actor
 	tgt, err := n.tgt()
 	if err != nil {
 		n.fail(out, in, err)
