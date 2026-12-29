@@ -3,7 +3,7 @@ module github.com/HotLoop-io/hotloop-flow
 go 1.27.5
 
 require (
-	github.com/HotLoop-io/hotloop v1.3.1-0.20261228221229-02b9899f20da
+	github.com/HotLoop-io/hotloop v1.3.1-0.20261228230114-a1c20302f139
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/coder/websocket v1.8.15
 	github.com/danomagnum/gologix v0.44.0-beta
