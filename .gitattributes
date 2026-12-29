@@ -10,3 +10,6 @@
 *.woff2 binary
 *.tgz binary
 *.wasm binary
+
+# upstream test inputs are byte-for-byte copies, hashed in MANIFEST.sha256: no line-ending conversion
+testdata/upstream/** -text

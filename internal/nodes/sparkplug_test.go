@@ -286,11 +286,10 @@ func TestSparkplugOutAndCommandUnderAFlowTest(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // The schema is Eclipse Tahu's sparkplug_b.proto, compiled here by protocompile
-// and read and written by Google's protobuf. The file is not part of this
-// repository (it's EPL-2.0 and this isn't), so it's fetched, pinned to a
-// commit and a hash, by CI and by hand:
+// and read and written by Google's protobuf. The file is EPL-2.0 and keeps its own header: it is committed verbatim under testdata/upstream, pinned
+// to a commit and a hash (build/verify-upstream.sh), and CI and a local run both read it from there:
 //
-//	HOTLOOP_FLOW_SPARKPLUG_PROTO=/path/to/sparkplug_b.proto go test ./internal/nodes/ -run Sparkplug
+//	HOTLOOP_FLOW_SPARKPLUG_PROTO=$PWD/testdata/upstream/sparkplug_b.proto go test ./internal/nodes/ -run Sparkplug
 
 func sparkplugSchema(t *testing.T) protoreflect.MessageDescriptor {
 	t.Helper()

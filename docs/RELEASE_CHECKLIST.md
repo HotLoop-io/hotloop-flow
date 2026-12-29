@@ -194,17 +194,15 @@ chmod 0700 "$M/passwd"
 podman run -d --name flow-release-mosq-auth -p 127.0.0.1:1884:1883 \
   -v "$M:/mosquitto/config" docker.io/library/eclipse-mosquitto:2
 
-J=$(mktemp -d)
-git -c advice.detachedHead=false clone -q --depth 1 --branch v2.2.2 \
-  https://github.com/jsonata-js/jsonata.git "$J/jsonata-js"
-test "$(git -C "$J/jsonata-js" rev-parse HEAD)" = 6c7e95fdbf4405a1e741852a7cd8cd985b4305bb
+build/verify-upstream.sh   # the JSONata suite and the Sparkplug schema are committed, with a hash for every file
 
 CGO_ENABLED=1 \
 HOTLOOP_FLOW_TEST_MQTT=localhost:1883 \
 HOTLOOP_FLOW_TEST_MQTT_AUTH=127.0.0.1:1884 \
 HOTLOOP_FLOW_TEST_MQTT_USER=line3 \
 HOTLOOP_FLOW_TEST_MQTT_PASSWORD=ci-broker-pass \
-HOTLOOP_FLOW_JSONATA_SUITE="$J/jsonata-js/test/test-suite" \
+HOTLOOP_FLOW_JSONATA_SUITE="$PWD/testdata/upstream/jsonata-test-suite" \
+HOTLOOP_FLOW_SPARKPLUG_PROTO="$PWD/testdata/upstream/sparkplug_b.proto" \
   go test -race -count=1 ./...
 ```
 
