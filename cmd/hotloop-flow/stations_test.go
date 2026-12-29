@@ -314,7 +314,7 @@ func TestTheStationRoutesPushForTheConfiguredTenant(t *testing.T) {
 	}
 
 	bare := newStation(t, true)
-	if code, _ := bare.call(t, "GET", "/stations", stationToken, nil); code != http.StatusNotFound {
+	if code, out := bare.call(t, "GET", "/stations", stationToken, nil); !noRoute(code, out) {
 		t.Errorf("without the settings the route answered %d", code)
 	}
 }

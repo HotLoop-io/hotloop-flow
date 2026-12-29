@@ -547,6 +547,11 @@ func (c *stationClient) diagrams(ctx context.Context) ([]diagramSummary, error) 
 		}
 		return nil, err
 	}
+	// A station with the editor built in answers a path it has no route for with the editor's page and a 200, so a station
+	// without diagrams can answer HTML here. That is the same "none to check" as a 404.
+	if t := bytes.TrimSpace(out); len(t) > 0 && t[0] == '<' {
+		return nil, nil
+	}
 	var l struct {
 		Diagrams []diagramSummary `json:"diagrams"`
 	}
