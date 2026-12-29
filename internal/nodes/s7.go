@@ -17,16 +17,16 @@ import (
 
 	"github.com/HotLoop-io/hotloop-flow/internal/engine"
 	"github.com/HotLoop-io/hotloop-flow/internal/node"
-	"github.com/robinson/gos7"
+	"github.com/HotLoop-io/hotloop/driverkit"
 )
 
 // Siemens S7 over ISO on TCP, port 102.
 //
-// Built on github.com/robinson/gos7 (BSD-3-Clause), which is a Go implementation
-// of the protocol and has nothing of Snap7's C library in it. The library does
-// the framing and the socket. What an operator meets is here: the Siemens
-// address a flow writes, what the bytes in a data block mean, and what to do
-// when the CPU says no or says nothing.
+// Talks to the CPU through HotLoop's own S7 driver, the one Gateway polls it
+// with, by way of driverkit. The driver does the framing, the socket and the
+// decoding of a number. What an operator meets is here: the Siemens address a
+// flow writes, what the bytes in a data block mean, and what to do when the CPU
+// says no or says nothing.
 
 func init() {
 	registerS7Config()
@@ -34,22 +34,16 @@ func init() {
 	registerS7Write()
 }
 
-// The area codes and the bit word length gos7's multi-item calls take. They are
-// the values of the S7 protocol itself.
 const (
-	s7AreaInputs  = 0x81
-	s7AreaOutputs = 0x82
-	s7AreaMerkers = 0x83
-	s7AreaDB      = 0x84
-	s7WordLenBit  = 0x01
-
 	// s7MaxBytes is the most one read or write moves, however many telegrams
 	// the library splits it into.
 	s7MaxBytes = 4096
 )
 
 type s7Target interface {
-	do(fn func(c gos7.Client) error) error
+	// do runs fn on a live connection, connecting first if there isn't one. actor
+	// names the flow and node that asked, for the audit row of a write.
+	do(actor string, fn func(c *s7Conn) error) error
 	address() string
 	rackSlot() (int, int)
 	requestTimeout() time.Duration
@@ -64,9 +58,8 @@ type s7Server struct {
 	slot    int
 	timeout time.Duration
 
-	mu sync.Mutex
-	h  *gos7.TCPClientHandler
-	c  gos7.Client
+	mu   sync.Mutex
+	sess *driverkit.Session
 }
 
 func registerS7Config() {
@@ -139,29 +132,22 @@ func (s *s7Server) requestTimeout() time.Duration                            { r
 func (s *s7Server) Close(context.Context, bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.h != nil {
-		err := s.h.Close()
-		s.h, s.c = nil, nil
-		return err
+	if s.sess != nil {
+		s.sess.Close()
+		s.sess = nil
 	}
 	return nil
 }
 
-func (s *s7Server) do(fn func(c gos7.Client) error) error {
+func (s *s7Server) do(actor string, fn func(c *s7Conn) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.h == nil {
-		h := gos7.NewTCPClientHandler(s.address(), s.rack, s.slot)
-		h.Timeout = s.timeout
-		// The connection is kept for as long as it works. The library's idle
-		// close would race a request that is about to be sent.
-		h.IdleTimeout = 0
+	if s.sess == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), s.timeout)
 		start := time.Now()
-		err := h.ConnectContext(ctx)
+		sess, err := s7Link{addr: s.address(), rack: s.rack, slot: s.slot, timeout: s.timeout}.open(ctx)
 		cancel()
 		if err != nil {
-			_ = h.Close()
 			// A CPU that takes the TCP connection and never answers the ISO
 			// request comes back from the library as an invalid PDU, since it
 			// replaces the timeout with that. Waiting out the whole timeout for
@@ -172,12 +158,12 @@ func (s *s7Server) do(fn func(c gos7.Client) error) error {
 			}
 			return err
 		}
-		s.h, s.c = h, gos7.NewClient(h)
+		s.sess = sess
 	}
-	err := fn(s.c)
+	err := fn(&s7Conn{s: s.sess, device: fmt.Sprintf("%s/rack%d/slot%d", s.address(), s.rack, s.slot), actor: actor})
 	if err != nil && !s7KeepsConnection(err) {
-		_ = s.h.Close()
-		s.h, s.c = nil, nil
+		s.sess.Close()
+		s.sess = nil
 	}
 	return err
 }
@@ -190,7 +176,7 @@ func (s *s7Server) do(fn func(c gos7.Client) error) error {
 // request with the last one's data.
 func s7KeepsConnection(err error) bool {
 	m := err.Error()
-	return strings.HasPrefix(m, "CPU : ") && !strings.Contains(m, "total data exceeds the PDU size")
+	return strings.Contains(m, "CPU : ") && !strings.Contains(m, "total data exceeds the PDU size")
 }
 
 // explainS7 turns what the library and the socket say into what the operator
@@ -312,18 +298,6 @@ func parseS7Address(raw string) (s7Addr, error) {
 		return s7Addr{}, fmt.Errorf("offset %d in %q is out of range (0 to 2097151)", a.byteAt, raw)
 	}
 	return a, nil
-}
-
-func (a s7Addr) area0() int {
-	switch a.area {
-	case 'D':
-		return s7AreaDB
-	case 'M':
-		return s7AreaMerkers
-	case 'I':
-		return s7AreaInputs
-	}
-	return s7AreaOutputs
 }
 
 // ---------------------------------------------------------------------------
@@ -531,58 +505,6 @@ func s7Encode(t s7Type, v any) ([]byte, error) {
 // Reading and writing a span of bytes
 // ---------------------------------------------------------------------------
 
-func s7ReadBytes(c gos7.Client, a s7Addr, at, n int) ([]byte, error) {
-	buf := make([]byte, n)
-	var err error
-	switch a.area {
-	case 'D':
-		err = c.AGReadDB(a.db, at, n, buf)
-	case 'M':
-		err = c.AGReadMB(at, n, buf)
-	case 'I':
-		err = c.AGReadEB(at, n, buf)
-	default:
-		err = c.AGReadAB(at, n, buf)
-	}
-	return buf, err
-}
-
-func s7WriteBytes(c gos7.Client, a s7Addr, at int, data []byte) error {
-	switch a.area {
-	case 'D':
-		return c.AGWriteDB(a.db, at, len(data), data)
-	case 'M':
-		return c.AGWriteMB(at, len(data), data)
-	case 'I':
-		return c.AGWriteEB(at, len(data), data)
-	}
-	return c.AGWriteAB(at, len(data), data)
-}
-
-// s7WriteBits sets single bits with the protocol's own bit write, which changes
-// only that bit and leaves the rest of the byte as the PLC has it. The library
-// takes the address of such an item as a bit number from the start of the area.
-// Each bit is a telegram of its own: a PLC answers a telegram with several
-// items, but a simulator may not, and one bit at a time works with both.
-func s7WriteBits(c gos7.Client, a s7Addr, bits []bool) error {
-	for i, on := range bits {
-		v := byte(0)
-		if on {
-			v = 1
-		}
-		at := a.byteAt*8 + a.bit + i
-		items := []gos7.S7DataItem{{Area: a.area0(), WordLen: s7WordLenBit, DBNumber: a.db,
-			Start: at, Amount: 1, Data: []byte{v}}}
-		if err := c.AGWriteMulti(items, 1); err != nil {
-			return err
-		}
-		if items[0].Error != "" {
-			return fmt.Errorf("CPU : %s", items[0].Error)
-		}
-	}
-	return nil
-}
-
 // s7Info is what a node leaves on msg.s7.
 func s7Info(addr string, a s7Addr, dataType string, quantity int) map[string]any {
 	m := map[string]any{
@@ -637,6 +559,7 @@ type s7ReadNode struct {
 	dtype    s7Type
 	svc      node.Services
 	target   s7Target
+	actor    string
 }
 
 func registerS7Read() {
@@ -681,6 +604,7 @@ func newS7Read(def *node.Definition) (node.Node, error) {
 		address:  ReadTypedValue(p.Raw, "address", "addressType", node.TypeStr),
 		quantity: ReadTypedValue(p.Raw, "quantity", "quantityType", node.TypeNum),
 		svc:      def.Services,
+		actor:    actorOf(p),
 	}
 	if n.cfgID == "" {
 		return nil, fmt.Errorf("no server selected: pick the S7 CPU to read from")
@@ -760,7 +684,7 @@ func (n *s7ReadNode) Receive(ctx context.Context, m *engine.Msg, out node.Emitte
 			return n.fail(out, err)
 		}
 		addr = tgt.address()
-		err = tgt.do(func(c gos7.Client) error {
+		err = tgt.do(n.actor, func(c *s7Conn) error {
 			var err error
 			values, err = n.read(c, a, quantity, span)
 			return err
@@ -782,11 +706,11 @@ func (n *s7ReadNode) Receive(ctx context.Context, m *engine.Msg, out node.Emitte
 	return nil
 }
 
-func (n *s7ReadNode) read(c gos7.Client, a s7Addr, quantity, span int) ([]any, error) {
+func (n *s7ReadNode) read(c *s7Conn, a s7Addr, quantity, span int) ([]any, error) {
 	t := n.dtype
 	switch t.kind {
 	case 'b':
-		b, err := s7ReadBytes(c, a, a.byteAt, span)
+		b, err := c.readBytes(a, a.byteAt, span)
 		if err != nil {
 			return nil, err
 		}
@@ -797,7 +721,7 @@ func (n *s7ReadNode) read(c gos7.Client, a s7Addr, quantity, span int) ([]any, e
 		}
 		return out, nil
 	case 's':
-		head, err := s7ReadBytes(c, a, a.byteAt, 2)
+		head, err := c.readBytes(a, a.byteAt, 2)
 		if err != nil {
 			return nil, err
 		}
@@ -808,13 +732,18 @@ func (n *s7ReadNode) read(c gos7.Client, a s7Addr, quantity, span int) ([]any, e
 		if curLen == 0 {
 			return []any{""}, nil
 		}
-		b, err := s7ReadBytes(c, a, a.byteAt+2, curLen)
+		b, err := c.readBytes(a, a.byteAt+2, curLen)
 		if err != nil {
 			return nil, err
 		}
 		return []any{string(b)}, nil
 	}
-	b, err := s7ReadBytes(c, a, a.byteAt, span)
+	if !t.exactInt() {
+		// The driver decodes a number that fits a float exactly, the way Gateway
+		// does.
+		return c.readTyped(a, t, quantity)
+	}
+	b, err := c.readBytes(a, a.byteAt, span)
 	if err != nil {
 		return nil, err
 	}
@@ -866,6 +795,7 @@ type s7WriteNode struct {
 	dtype   s7Type
 	svc     node.Services
 	target  s7Target
+	actor   string
 	gate    *hotloopGate
 }
 
@@ -917,6 +847,7 @@ func newS7Write(def *node.Definition) (node.Node, error) {
 		address: ReadTypedValue(p.Raw, "address", "addressType", node.TypeStr),
 		value:   ReadTypedValue(p.Raw, "value", "valueType", node.TypeMsg),
 		svc:     def.Services,
+		actor:   actorOf(p),
 	}
 	if n.cfgID == "" {
 		return nil, fmt.Errorf("no server selected: pick the S7 CPU to write to")
@@ -1047,21 +978,26 @@ func (n *s7WriteNode) Receive(ctx context.Context, m *engine.Msg, out node.Emitt
 			return n.fail(out, err)
 		}
 		addr = tgt.address()
-		err = tgt.do(func(c gos7.Client) error {
+		err = tgt.do(n.actor, func(c *s7Conn) error {
+			var send func(ctx context.Context) error
 			switch t.kind {
 			case 'b':
-				return s7WriteBits(c, a, bits)
+				send = func(ctx context.Context) error { return c.writeBits(ctx, a, bits) }
 			case 's':
-				head, err := s7ReadBytes(c, a, a.byteAt, 1)
-				if err != nil {
-					return err
+				send = func(ctx context.Context) error {
+					head, err := c.readBytes(a, a.byteAt, 1)
+					if err != nil {
+						return err
+					}
+					if len(text) > int(head[0]) {
+						return fmt.Errorf("CPU : the text is %d bytes and the string at %s has room for %d", len(text), a.text, head[0])
+					}
+					return c.s.WriteBytes(ctx, s7AreaName(a), a.byteAt+1, append([]byte{byte(len(text))}, text...))
 				}
-				if len(text) > int(head[0]) {
-					return fmt.Errorf("CPU : the text is %d bytes and the string at %s has room for %d", len(text), a.text, head[0])
-				}
-				return s7WriteBytes(c, a, a.byteAt+1, append([]byte{byte(len(text))}, text...))
+			default:
+				send = func(ctx context.Context) error { return c.s.WriteBytes(ctx, s7AreaName(a), a.byteAt, data) }
 			}
-			return s7WriteBytes(c, a, a.byteAt, data)
+			return c.gated(a, items, send)
 		})
 		if err != nil {
 			rack, slot := tgt.rackSlot()

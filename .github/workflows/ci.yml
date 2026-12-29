@@ -550,6 +550,9 @@ jobs:
             TestS7CPUSaysNoAndTheErrorSaysWhatToDo \
             TestS7DeviceGoesSilentThenComesBack \
             TestS7NodesShareOneConnectionAndTakeTurns \
+            TestAnS7WriteIsOnRecordAndArmsItsTargetTheFirstTime \
+            TestTheMasterSwitchOffKeepsEveryKindOfS7WriteFromTheCPU \
+            TestAnS7TargetsRangeAndItsOffSwitchAreHonoured \
             TestEtherNetIPWriteIsReadBackFromTheRealServer \
             TestEtherNetIPControllerSaysNoAndTheErrorSaysWhatToDo \
             TestEtherNetIPDeviceGoesSilentThenComesBack \
