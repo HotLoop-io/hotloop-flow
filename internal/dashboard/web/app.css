@@ -109,3 +109,50 @@ body { padding-top: 48px; }
 #empty { padding: 48px 24px; text-align: center; color: var(--muted); }
 #lang { font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 4px; max-width: 9em; }
 #lang option { color: #1c1c1c; background: #fff; }
+
+/* The on-screen keyboard and number pad (osk.js). It sits along the bottom edge and the page keeps clear of it, so the field being typed into is never under it. */
+:root { --osk-h: 0px; }
+html { scroll-padding-bottom: calc(var(--osk-h) + 16px); }
+body.osk-open { padding-bottom: var(--osk-h); }
+#keys { font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 4px; max-width: 9em; }
+#keys option { color: #1c1c1c; background: #fff; }
+.osk {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+  margin: 0 auto; width: min(100%, 1100px); padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); color: var(--text); border: 1px solid var(--muted); border-bottom: 0; border-radius: 12px 12px 0 0;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .25); user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  --osk-key: clamp(46px, 6.6vh, 74px);
+}
+.osk-number { width: min(100%, 440px); }
+.osk-bar { display: flex; align-items: stretch; gap: 8px; }
+.osk-read { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 12px; background: var(--surface); border: 1px solid var(--muted); border-radius: 6px; }
+.osk-label { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osk-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 20px; min-height: 1.5em; white-space: pre; overflow: hidden; text-align: start; unicode-bidi: plaintext; }
+.osk-value.empty { color: var(--muted); }
+.osk-unit { color: var(--muted); }
+.osk-read.picked .osk-value { background: color-mix(in srgb, var(--primary) 18%, transparent); outline: 1px solid var(--primary); }
+.osk-read.bad { border-color: var(--danger); }
+.osk-note { font-size: 13px; color: var(--muted); }
+.osk-read.bad .osk-note { color: var(--danger); font-weight: 600; }
+.osk-bar .osk-key { flex: 0 0 var(--osk-key); }
+.osk-rows { display: flex; flex-direction: column; gap: 4px; }
+.osk-row { display: flex; gap: 4px; justify-content: center; }
+.osk-grid { display: grid; gap: 4px; grid-template-columns: repeat(4, 1fr); }
+.osk-key {
+  flex: 1 1 0; min-width: 0; height: var(--osk-key); padding: 0; display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: clamp(1.1rem, 2.6vh, 1.7rem); line-height: 1; color: var(--text); background: var(--surface);
+  border: 1px solid var(--muted); border-radius: 6px; box-shadow: 0 1px 0 var(--muted); cursor: pointer;
+}
+.osk-key:active { background: color-mix(in srgb, var(--primary) 22%, var(--surface)); border-color: var(--primary); }
+.osk-key.fn { background: var(--bg); font-size: clamp(.9rem, 2.1vh, 1.3rem); }
+.osk-key.accent { font-size: clamp(1rem, 2.3vh, 1.5rem); height: calc(var(--osk-key) * .82); }
+.osk-key.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+.osk-key.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.osk-key.off { visibility: hidden; pointer-events: none; }
+.osk-key.tall { grid-row: span 2; height: auto; }
+.osk-key.wide { flex: 5 1 0; }
+.osk-key.w15 { flex: 1.5 1 0; }
+.osk-key.shake { animation: osk-shake .18s linear 1; }
+@keyframes osk-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .osk-key.shake { animation: none; outline: 2px solid var(--danger); } }
+.osk-close { font-size: 20px; }
