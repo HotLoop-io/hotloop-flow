@@ -178,7 +178,7 @@ func (s *modbusServer) do(unit *uint8, fn func(c *mbConn) error) error {
 	if err := s.sess.SetUnit(u); err != nil {
 		return err
 	}
-	err := fn(&mbConn{s.sess})
+	err := fn(&mbConn{s: s.sess, device: fmt.Sprintf("%s/unit%d", s.address(), u)})
 	if err != nil && !modbusKeepsConnection(err) {
 		s.sess.Close()
 		s.sess = nil
@@ -887,6 +887,7 @@ type modbusWriteNode struct {
 	svc      node.Services
 	target   modbusTarget
 	gate     *hotloopGate
+	actor    string
 }
 
 func registerModbusWrite() {
@@ -948,6 +949,7 @@ func newModbusWrite(def *node.Definition) (node.Node, error) {
 		little:   p.PropString("byteOrder", "big") == "little",
 		lowFirst: p.PropString("wordOrder", "high") == "low",
 		svc:      def.Services,
+		actor:    actorOf(p),
 	}
 	if n.cfgID == "" {
 		return nil, fmt.Errorf("no server selected: pick the Modbus device to write to")
@@ -1087,6 +1089,7 @@ func (n *modbusWriteNode) Receive(ctx context.Context, m *engine.Msg, out node.E
 			unit = *n.unit
 		}
 		err = tgt.do(n.unit, func(c *mbConn) error {
+			c.actor = n.actor
 			if n.area == "coil" {
 				return c.WriteCoils(uint16(address), bits)
 			}

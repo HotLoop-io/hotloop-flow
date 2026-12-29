@@ -43,6 +43,7 @@ import (
 	"github.com/HotLoop-io/hotloop-flow/internal/shell"
 	"github.com/HotLoop-io/hotloop-flow/internal/store"
 	"github.com/HotLoop-io/hotloop-flow/internal/wiretype"
+	"github.com/HotLoop-io/hotloop-flow/internal/writegate"
 )
 
 // version is stamped at build time with -ldflags "-X main.version=...".
@@ -252,6 +253,12 @@ func cmdServe(args []string) error {
 		return fmt.Errorf("opening the state database: %w", err)
 	}
 	defer stateDB.Close()
+	wg, err := writegate.Open(stateDB.DB(), cfg.Writes.Enabled, log)
+	if err != nil {
+		return err
+	}
+	nodes.SetWriteGate(wg)
+	defer nodes.SetWriteGate(nil)
 	spool, err := store.OpenSpool(stateDB, store.SpoolOptions{
 		MaxBytes: cfg.Store.Durable.MaxBytes,
 		AckFlush: cfg.Store.Durable.AckFlush,

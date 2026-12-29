@@ -47,6 +47,15 @@ type Config struct {
 	Plugins   Plugins   `yaml:"plugins"`
 	Stations  Stations  `yaml:"stations"`
 	Failover  Failover  `yaml:"failover"`
+	Writes    Writes    `yaml:"writes"`
+}
+
+// Writes is the write gate every Modbus write passes through: the master switch, then each target's writable flag and range, with every attempt
+// recorded in the write_audit table of the state database.
+type Writes struct {
+	// Enabled is the master switch. On by default: a flow that wrote before the gate existed writes after it, and now every write is on record.
+	// Off, every write is refused and recorded as refused.
+	Enabled bool `yaml:"enabled"`
 }
 
 // Failover makes this install one of two that share a lease: the one that holds it
@@ -595,6 +604,7 @@ func Default() Config {
 			Context:     StoreContext{Persist: true, FlushInterval: 30 * time.Second},
 			Durable:     StoreDurable{MaxBytes: 256 << 20, AckFlush: 100 * time.Millisecond},
 		},
+		Writes:    Writes{Enabled: true},
 		Logging:   Logging{Level: "info", Format: "text"},
 		Metrics:   Metrics{Enabled: true, Path: "/metrics"},
 		History:   History{Retain: 100},
@@ -728,6 +738,9 @@ func applyEnv(cfg *Config) {
 		})
 	}
 
+	if os.Getenv("HOTLOOP_FLOW_WRITES_ENABLED") != "" {
+		cfg.Writes.Enabled = envBool("HOTLOOP_FLOW_WRITES_ENABLED")
+	}
 	if os.Getenv("HOTLOOP_FLOW_TESTS_GATE") != "" {
 		cfg.Tests.Gate = envBool("HOTLOOP_FLOW_TESTS_GATE")
 	}
