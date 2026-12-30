@@ -21,6 +21,8 @@
   var dismissed = new WeakSet();
   // Whether the press a click belongs to began on a field or on the pad: opening the pad moves the page, and a click whose lift lands elsewhere is still the tap that opened it.
   var downOnField = false;
+  // A press is in progress anywhere on the page: pressing a button moves focus to it, which is not the person leaving the field.
+  var pressing = false;
   var st = null; // { el, mode, page, shift, buf, replace, note, lim, label, masked, committed }
   var box = null, watch = null, repeat = null, internal = false, shakeId = "";
 
@@ -105,7 +107,7 @@
   function check() {
     if (!st) return;
     var el = st.el;
-    if (!el.isConnected || el.disabled || el.readOnly || (document.activeElement !== el && !(box && box.contains(document.activeElement)))) close(false);
+    if (!el.isConnected || el.disabled || el.readOnly || (!pressing && document.activeElement !== el && !(box && box.contains(document.activeElement)))) close(false);
   }
 
   // The field being typed into is never under the keys: the page gets the pad's height as bottom padding and scrolls the field clear.
@@ -364,6 +366,7 @@
   document.addEventListener("pointerdown", function (e) {
     lastPointer = e.pointerType === "touch" ? "touch" : e.pointerType === "pen" ? "pen" : "mouse";
     lastPointerAt = Date.now();
+    pressing = true;
     var lab0 = e.target.closest && e.target.closest("label");
     downOnField = !!((box && box.contains(e.target)) || fieldOf(e.target) || (lab0 && lab0.control));
     if (box && box.contains(e.target)) { onPadDown(e); return; }
@@ -374,6 +377,10 @@
     if (m && K.wants(m, env())) quiet(el);
   }, true);
   document.addEventListener("mousedown", function (e) { if (box && box.contains(e.target)) e.preventDefault(); }, true);
+  function lift() { setTimeout(function () { pressing = false; }, 0); }
+  document.addEventListener("pointerup", lift, true);
+  document.addEventListener("pointercancel", lift, true);
+  document.addEventListener("click", lift, true);
   document.addEventListener("pointerup", stopRepeat, true);
   document.addEventListener("pointercancel", stopRepeat, true);
   document.addEventListener("focusin", function (e) {
