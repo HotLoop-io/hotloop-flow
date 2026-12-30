@@ -409,3 +409,12 @@ func TestAnOverlongNoteIsRefusedBeforeAnythingDeploys(t *testing.T) {
 		t.Fatal("a refused deploy wrote something")
 	}
 }
+
+// noRoute says a path has no API route behind it. A binary with the editor built in answers such a GET with the editor's page and a 200,
+// so the test holds with a built web/dist or without one: a 404, or HTML and no JSON, both mean the route is not there.
+func noRoute(code int, body []byte) bool {
+	if code == http.StatusNotFound {
+		return true
+	}
+	return code == http.StatusOK && bytes.HasPrefix(bytes.TrimSpace(body), []byte("<"))
+}

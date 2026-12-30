@@ -37,7 +37,7 @@ func TestTheFailoverRouteSaysWhoWrites(t *testing.T) {
 	}
 	app2, _ := newApp(t)
 	bare := serveApp(t, app2, map[string][]string{"admin": {"*"}})
-	if code, _ := bare.call(t, "GET", "/failover", bare.login(t, "admin"), nil); code != http.StatusNotFound {
+	if code, out := bare.call(t, "GET", "/failover", bare.login(t, "admin"), nil); !noRoute(code, out) {
 		t.Errorf("without failover the route answered %d", code)
 	}
 }
