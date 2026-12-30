@@ -6,12 +6,15 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"reflect"
 	"testing"
 	"time"
 )
+
+var b64 = base64.RawURLEncoding
 
 type signer struct{ key *ecdsa.PrivateKey }
 
@@ -74,7 +77,7 @@ func verifier(t *testing.T, s signer) *Verifier {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.now = func() time.Time { return now }
+	v.core.SetClock(func() time.Time { return now })
 	return v
 }
 
@@ -129,11 +132,11 @@ func TestEveryWayOfBeingRefused(t *testing.T) {
 func TestClockSkewWithinLeewayIsTolerated(t *testing.T) {
 	s := newSigner(t)
 	v := verifier(t, s)
-	v.now = func() time.Time { return now.Add(62 * time.Second) } // 2s past exp
+	v.core.SetClock(func() time.Time { return now.Add(62 * time.Second) }) // 2s past exp
 	if _, err := v.Verify(s.sign(t, es256, good())); err != nil {
 		t.Fatalf("2s past exp refused: %v", err)
 	}
-	v.now = func() time.Time { return now.Add(70 * time.Second) } // 10s past exp
+	v.core.SetClock(func() time.Time { return now.Add(70 * time.Second) }) // 10s past exp
 	if _, err := v.Verify(s.sign(t, es256, good())); err == nil {
 		t.Fatal("10s past exp accepted")
 	}
