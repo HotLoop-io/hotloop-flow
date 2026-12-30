@@ -51,6 +51,10 @@ func TestTheMasterSwitchOffKeepsEveryKindOfS7WriteFromTheCPU(t *testing.T) {
 	defer done()
 	db, w := gateRig(t, true)
 
+	// The simulator's DB2 starts as zeros, so the STRING at DBB40 has no room until its maximum length byte is set. The test that sets it in s7_test.go may not have run first.
+	if err := s7WriteOnce(t, svc, `"address":"DB2.DBB40","dataType":"uint8"`, `{"payload":10}`); err != nil {
+		t.Fatalf("the string's maximum length: %v", err)
+	}
 	// Put known values in first, with the gate on, so there is something a refused write could change.
 	for cfg, body := range map[string]string{
 		`"address":"DB2.DBW52","dataType":"int16"`:  `{"payload":11}`,
