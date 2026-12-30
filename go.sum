@@ -1,7 +1,7 @@
 dario.cat/mergo v1.0.0 h1:AGCNq9Evsj31mOgNPcLyXc+4PNABt905YmuqPYYpBWk=
 dario.cat/mergo v1.0.0/go.mod h1:uNxQE+84aUszobStD9th8a29P2fMDhsBdgRYvZOxGmk=
-github.com/HotLoop-io/hotloop v1.3.1-0.20261228230114-a1c20302f139 h1:gLOIpPnJd2j0Bw4XjiLRu2auVeUsfqBa7cGsTfFyCIc=
-github.com/HotLoop-io/hotloop v1.3.1-0.20261228230114-a1c20302f139/go.mod h1:+MaUDCoj7KFov+txbhomgHziRBcxp7l7ieKQqEXmc1Y=
+github.com/HotLoop-io/hotloop v1.3.1-0.20261230033230-5fed81022dcb h1:ZmhlGWfn31r8Av5Zrdq9P1bcGlToe66NhtQx8gwCbow=
+github.com/HotLoop-io/hotloop v1.3.1-0.20261230033230-5fed81022dcb/go.mod h1:+MaUDCoj7KFov+txbhomgHziRBcxp7l7ieKQqEXmc1Y=
 github.com/Masterminds/semver/v3 v3.5.0 h1:kQceYJfbupGfZOKZQg0kou0DgAKhzDg2NZPAwZ/2OOE=
 github.com/Masterminds/semver/v3 v3.5.0/go.mod h1:4V+yj/TJE1HU9XfppCwVMZq3I84lprf4nC11bSS5beM=
 github.com/Microsoft/go-winio v0.5.2/go.mod h1:WpS1mjBmmwHBEWmogvA2mj8546UReBk4v8QkMxJ6pZY=

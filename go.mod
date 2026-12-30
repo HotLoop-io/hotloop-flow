@@ -3,7 +3,7 @@ module github.com/HotLoop-io/hotloop-flow
 go 1.27.5
 
 require (
-	github.com/HotLoop-io/hotloop v1.3.1-0.20261228230114-a1c20302f139
+	github.com/HotLoop-io/hotloop v1.3.1-0.20261230033230-5fed81022dcb
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/coder/websocket v1.8.15
 	github.com/danomagnum/gologix v0.44.0-beta
@@ -17,7 +17,6 @@ require (
 	github.com/mattn/go-isatty v0.0.24
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/recolabs/gnata v0.5.0
-	github.com/robinson/gos7 v0.0.0-20260924061028-c54e650665ba
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	github.com/simonvetter/modbus v1.6.4
 	github.com/tetratelabs/wazero v1.12.0
@@ -66,6 +65,7 @@ require (
 	github.com/pierrec/lz4/v4 v4.1.33 // indirect
 	github.com/pjbgf/sha1cd v0.6.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
+	github.com/robinson/gos7 v0.0.0-20260924061028-c54e650665ba // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect

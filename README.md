@@ -2123,7 +2123,7 @@ is fetched from anywhere, so it works on a box with no internet.
 
 ## The write gate
 
-Every Modbus write a flow makes goes through the same write gate HotLoop Gateway uses, so a value never reaches your equipment without a record. The gate checks the master switch, then the target's writable flag and range, writes an audit row before the value is sent and completes it after, and records a refusal as a refusal. A write request is one audit row, whatever number of registers it carries, and the row names the device and unit, the target (such as `holding:100:float32`), the value or list, and the flow and node that asked.
+Every Modbus and Siemens S7 write a flow makes goes through the same write gate HotLoop Gateway uses, so a value never reaches your equipment without a record. The gate checks the master switch, then the target's writable flag and range, writes an audit row before the value is sent and completes it after, and records a refusal as a refusal. A write request is one audit row, whatever number of registers it carries, and the row names the device (the unit for Modbus, the rack and slot for S7), the target (such as `holding:100:float32` or `DB2.DBW50`), the value or list, and the flow and node that asked.
 
 A target is armed the first time a flow writes to it, so every flow that wrote before keeps writing. The state database holds the two tables: `write_tag` (set `writable` to 0 to switch a target off, or set `has_range`, `min_value` and `max_value` to refuse a number outside its limits) and `write_audit`. The master switch is `writes.enabled`, on by default. Write through HotLoop on a write node still sends the value through HotLoop's own gate instead.
 
@@ -2154,7 +2154,7 @@ data:
   backupGenerations: 3
 
 writes:
-  enabled: true             # the write gate's master switch; off refuses every Modbus write and records it as refused
+  enabled: true             # the write gate's master switch; off refuses every Modbus and S7 write and records it as refused
 
 history:
   retain: 100               # deployment records kept under data.dir/deployments; 0 keeps all
@@ -2277,7 +2277,7 @@ Secret.
 | `HOTLOOP_FLOW_TRACE_OTLP_HEADERS` | Headers for the collector, `Name=value` pairs separated by commas, added to any in the file. For an API key that has no business in a ConfigMap. |
 | `HOTLOOP_FLOW_DURABLE_MAX_BYTES`, `HOTLOOP_FLOW_DURABLE_ACK_FLUSH` | The disk quota for durable wires, and how long a delivered message waits to be marked done. |
 | `HOTLOOP_FLOW_TESTS_GATE` | The [deploy gate](#the-deploy-gate), on by default; `false` turns it off. |
-| `HOTLOOP_FLOW_WRITES_ENABLED` | The [write gate](#the-write-gate) master switch, on by default; `false` refuses every Modbus write and records each one as refused. |
+| `HOTLOOP_FLOW_WRITES_ENABLED` | The [write gate](#the-write-gate) master switch, on by default; `false` refuses every Modbus and S7 write and records each one as refused. |
 | `HOTLOOP_FLOW_LOG_LEVEL`, `HOTLOOP_FLOW_LOG_FORMAT` | Logging. |
 | `HOTLOOP_FLOW_DISCOVERY_ENABLED`, `HOTLOOP_FLOW_DISCOVERY_CIDRS` | Discovery nodes, on by default; `false` turns them off. Comma-separated CIDRs replace the default private ranges. |
 | `HOTLOOP_FLOW_EXEC_ENABLED`, `HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS` | The exec node, off by default; `true` turns it on, and it needs commands named in `HOTLOOP_FLOW_EXEC_ALLOWED_COMMANDS` (comma-separated), because enabled with none is a startup error. |

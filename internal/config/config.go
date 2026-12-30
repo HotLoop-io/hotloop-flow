@@ -50,7 +50,7 @@ type Config struct {
 	Writes    Writes    `yaml:"writes"`
 }
 
-// Writes is the write gate every Modbus write passes through: the master switch, then each target's writable flag and range, with every attempt
+// Writes is the write gate every Modbus and S7 write passes through: the master switch, then each target's writable flag and range, with every attempt
 // recorded in the write_audit table of the state database.
 type Writes struct {
 	// Enabled is the master switch. On by default: a flow that wrote before the gate existed writes after it, and now every write is on record.
