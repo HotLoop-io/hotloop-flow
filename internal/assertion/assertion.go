@@ -7,6 +7,11 @@
 // and cannot make one. A forged header from any other pod in the cluster fails
 // the signature, which is why this is a signed token and not a plain header.
 //
+// The signature, issuer, audience and lifetime checks are HotLoop's shared
+// package assertion, the same code Gateway and Cascade check with. What stays
+// here is Flow's: a token must name a subject, and the roles in it become Flow
+// permissions.
+//
 // The token is ES256 (ECDSA on P-256 with SHA-256, the signature as r then s,
 // 64 bytes) and carries an issuer, an audience of "<tenant>/<release>", a
 // subject (the person's email), roles, and a lifetime of about a minute. The
@@ -16,33 +21,18 @@
 package assertion
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/sha256"
-	"crypto/x509"
-	"encoding/base64"
-	"encoding/json"
-	"encoding/pem"
-	"errors"
-	"fmt"
-	"math/big"
-	"os"
-	"strings"
-	"time"
+	shared "github.com/HotLoop-io/hotloop/assertion"
 )
 
 // DefaultHeader is the request header the dashboard sets.
-const DefaultHeader = "X-Embernet-Assertion"
+const DefaultHeader = shared.DefaultHeader
 
 // DefaultIssuer is the iss claim the dashboard signs.
-const DefaultIssuer = "embernet-dashboard"
-
-// leeway is the clock skew tolerated either side of nbf and exp.
-const leeway = 5 * time.Second
+const DefaultIssuer = shared.DefaultIssuer
 
 // ErrRefused is every way a token is refused. Callers learn nothing more, and
 // neither does whoever sent it.
-var ErrRefused = errors.New("assertion refused")
+var ErrRefused = shared.ErrRefused
 
 // Claims is what a verified assertion says.
 type Claims struct {
@@ -52,121 +42,47 @@ type Claims struct {
 	Roles   []string
 }
 
-type wireClaims struct {
-	Issuer    string   `json:"iss"`
-	Subject   string   `json:"sub"`
-	Audience  string   `json:"aud"`
-	Email     string   `json:"email"`
-	Tenant    string   `json:"tenant"`
-	Role      string   `json:"role"`
-	Roles     []string `json:"roles"`
-	NotBefore *int64   `json:"nbf"`
-	Expires   *int64   `json:"exp"`
-}
-
 // Verifier checks assertions against one public key, one issuer and one
 // audience.
 type Verifier struct {
-	key      *ecdsa.PublicKey
-	issuer   string
-	audience string
-	now      func() time.Time
+	core *shared.Verifier
 }
 
 // New is a Verifier for the PKIX PEM public key in pemBytes. The audience is
 // required: a token made for one app must open no other, even though every app
 // holds the same public key.
 func New(pemBytes []byte, issuer, audience string) (*Verifier, error) {
-	if strings.TrimSpace(audience) == "" {
-		return nil, errors.New("assertion: an audience is required, <tenant>/<release>")
-	}
-	if issuer == "" {
-		issuer = DefaultIssuer
-	}
-	pub, err := ParsePublicKeyPEM(pemBytes)
+	core, err := shared.New(pemBytes, issuer, audience)
 	if err != nil {
 		return nil, err
 	}
-	return &Verifier{key: pub, issuer: issuer, audience: audience, now: time.Now}, nil
+	return &Verifier{core: core}, nil
 }
 
 // Load is New with the key read from a file.
 func Load(path, issuer, audience string) (*Verifier, error) {
-	b, err := os.ReadFile(path)
+	core, err := shared.Load(path, issuer, audience)
 	if err != nil {
-		return nil, fmt.Errorf("assertion: reading the public key: %w", err)
+		return nil, err
 	}
-	return New(b, issuer, audience)
+	return &Verifier{core: core}, nil
 }
 
-// ParsePublicKeyPEM reads a PKIX public key and insists it is ECDSA on P-256.
-func ParsePublicKeyPEM(b []byte) (*ecdsa.PublicKey, error) {
-	blk, _ := pem.Decode([]byte(strings.TrimSpace(string(b))))
-	if blk == nil {
-		return nil, errors.New("assertion: the public key is not PEM")
-	}
-	k, err := x509.ParsePKIXPublicKey(blk.Bytes)
-	if err != nil {
-		return nil, fmt.Errorf("assertion: the public key is not PKIX: %w", err)
-	}
-	pub, ok := k.(*ecdsa.PublicKey)
-	if !ok || pub.Curve != elliptic.P256() {
-		return nil, errors.New("assertion: the public key is not ECDSA P-256")
-	}
-	return pub, nil
-}
-
-var b64 = base64.RawURLEncoding
-
-// Verify checks token and returns its claims. It refuses anything but ES256,
-// a signature that does not verify, a token with no expiry, an expired or not
-// yet valid one, another issuer, another audience, and one with no subject.
+// Verify checks token and returns its claims. It refuses what the shared check
+// refuses (anything but ES256, a bad signature, no expiry, an expired or not
+// yet valid token, another issuer or audience) and a token with no subject.
 func (v *Verifier) Verify(token string) (*Claims, error) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
+	if v == nil || v.core == nil {
 		return nil, ErrRefused
 	}
-	hb, err := b64.DecodeString(parts[0])
+	c, err := v.core.Verify(token)
 	if err != nil {
 		return nil, ErrRefused
 	}
-	var h struct {
-		Alg string `json:"alg"`
-	}
-	if json.Unmarshal(hb, &h) != nil || h.Alg != "ES256" {
+	if c.Subject == "" {
 		return nil, ErrRefused
 	}
-	sig, err := b64.DecodeString(parts[2])
-	if err != nil || len(sig) != 64 {
-		return nil, ErrRefused
-	}
-	sum := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
-	if !ecdsa.Verify(v.key, sum[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
-		return nil, ErrRefused
-	}
-	bb, err := b64.DecodeString(parts[1])
-	if err != nil {
-		return nil, ErrRefused
-	}
-	var c wireClaims
-	if json.Unmarshal(bb, &c) != nil {
-		return nil, ErrRefused
-	}
-	if c.Issuer != v.issuer || c.Audience != v.audience || c.Subject == "" {
-		return nil, ErrRefused
-	}
-	now := v.now()
-	if c.Expires == nil || now.Add(-leeway).Unix() >= *c.Expires {
-		return nil, ErrRefused
-	}
-	if c.NotBefore != nil && now.Add(leeway).Unix() < *c.NotBefore {
-		return nil, ErrRefused
-	}
-	roles := c.Roles
-	if len(roles) == 0 && c.Role != "" {
-		roles = []string{c.Role}
-	}
-	return &Claims{Subject: c.Subject, Email: c.Email, Tenant: c.Tenant, Roles: roles}, nil
+	return &Claims{Subject: c.Subject, Email: c.Email, Tenant: c.Tenant, Roles: c.RoleList()}, nil
 }
 
 // The two roles the dashboard's role map gives a Flow instance: "*" is full
