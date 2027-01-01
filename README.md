@@ -2,10 +2,7 @@
 
 **Wire the plant. Review it like code.**
 
-HotLoop Flow is a visual flow engine for the plant floor, written in Go. You wire
-sensors, brokers, PLCs and databases together on a canvas, and it runs those
-wires in one static binary small enough for a low-cost box, with a scheduler that doesn't
-fall over when a sensor starts talking faster than the thing reading it.
+Your flow engine should never be the reason a line goes quiet. HotLoop Flow is a visual flow engine written in Go. You wire sensors, brokers, PLCs and databases together on a canvas, and Flow runs those wires in one static binary. The binary fits a low-cost box. Its scheduler keeps moving when a sensor talks faster than the thing reading it.
 
 [![CI](https://github.com/HotLoop-io/hotloop-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/HotLoop-io/hotloop-flow/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-HotLoop%20Source%201.0-blue)](LICENSE)
@@ -28,40 +25,42 @@ You want LabVIEW's job on the plant floor. HotLoop is compatible with LabVIEW an
 
 [Node-RED alternatives](https://hotloop.io/node-red-alternative/) keep your `flows.json`, and [LabVIEW alternatives](https://hotloop.io/labview-alternative/) start from your VIs in FlowLab. Both read the plant you already run.
 
-What that means on a bad night:
+Here is what that buys you on a bad night:
 
-- **Every queue has a ceiling, and every message that doesn't fit is counted.**
+- **Every queue has a ceiling, and Flow counts every message that doesn't fit.**
   A fast sensor in front of a slow historian backs up, blocks or drops by the
-  policy you picked, and it shows up on a graph before it shows up as an OOM
-  kill with nothing in the log.
-- **A historian going down for an hour doesn't cost you an hour.** Mark a wire
-  durable and when the node behind it stops taking messages they go to disk in
-  order, and they're still there after a `kill -9`. While it's healthy, nothing is
+  policy you picked. Every node's queue length, high-water mark and drop count
+  show on a graph, so you see it coming.
+- **When the historian goes down for an hour, your readings wait on disk.** Mark a wire
+  durable and, when the node behind it stops taking messages, they go to disk in
+  order. They are still there after a `kill -9`. While the node is healthy, nothing is
   written. [Store and forward](#store-and-forward)
-  was proven against a real InfluxDB that we killed for ten minutes.
+  was proven against a real InfluxDB that was stopped for ten minutes.
 - **Every node runs on its own.** One goroutine per node, so a Function node
-  chewing on a big payload costs you a core, not the editor and every other flow
-  on the box.
-- **The flow file is something you can review.** It loads and saves byte for
-  byte, an edit to one property is a one-line diff, and every save is atomic with
+  chewing on a big payload costs you a core. The editor and every other flow
+  on the box keep moving.
+- **The flow file reads like code you can review.** It loads and saves byte for
+  byte, so an edit to one property is a one-line diff. Every save is atomic with
   three backups behind it. Every deploy is [a record](#every-deploy-is-a-record):
-  who, when, why and the exact bytes, and any two of them
+  who, when, why and the exact bytes. Any two of them
   [diff node by node](#the-diff-reads-like-a-review), in the API, on the
-  command line and inside `git diff`. Any of them [rolls back](#put-it-back),
+  command line and inside `git diff`. Any one [rolls back](#put-it-back),
   credentials included.
-- **It won't start unlocked.** No authentication is a startup error, not a
-  default. The `exec` node ships switched off, the file nodes are fenced into the
-  data directory, and credentials are AES-256-GCM under an Argon2id key.
+- **It starts locked.** Flow starts only with authentication configured, so an
+  open editor is never the default. The `exec` node ships switched off while the file
+  nodes are fenced into the data directory. Credentials are AES-256-GCM under an
+  Argon2id key.
 
-It runs your existing flows unchanged, too. That's [further down](#flow-import),
-because it's a feature, not the point.
+Your existing Node-RED flows load unchanged, so [Flow import](#flow-import) gives them
+the same ceilings, reviewable deploys and locked start. Wire the plant, review it
+like code, and keep it running through a historian outage or a sensor flood.
 
 Current release is `2.23.2`. The image is `ghcr.io/hotloop-io/hotloop-flow:2.23.2`
 for amd64 and arm64, the Helm repo is `https://hotloop.io/hotloop-flow/`, and
 [docs/deploying.md](docs/deploying.md) has Kubernetes, Podman and Quadlet. About
 104,000 lines of Go, a little under 40 percent of it tests, 117 node types for messages and 39 for FlowLab diagrams, and the race
-detector comes back clean on every package. Home use is free, so is use by schools, nonprofits and government, and
-use through EmberNet, a partner platform, business use included, is unrestricted, under the HotLoop Source License Agreement.
+detector comes back clean on every package. Home use is free, and so is use by schools, nonprofits and government.
+Use through EmberNET, HotLoop's premier deployment platform, is unrestricted, business use included, under the HotLoop Source License Agreement.
 
 ---
 
@@ -200,12 +199,15 @@ caveats are in [docs/bench/](docs/bench/).
 
 ## Back-pressure, visibly
 
-This is the whole project. The signature failure of a flow engine on an edge box
-is a pod that quietly inflates until the kubelet kills it, and the log it leaves
-explains nothing to whoever is holding the pager. So every place a message or a
-byte can pile up has a ceiling, and every ceiling is a written, documented
-decision in [docs/compatibility.md](docs/compatibility.md), not a cap we picked and
-never mentioned.
+The signature failure of a flow engine on an edge box is a pod that inflates
+until Kubernetes kills it. The log it leaves explains nothing to whoever is holding the pager. So Flow
+puts a ceiling on every place a message or a byte can pile up. Each node's
+queue length, high-water mark, blocked sends and drops are metrics you can graph
+and alert on. Flow also sets its Go memory limit to 85 percent of the
+container's limit. The collector then works harder as the heap nears it. Every
+ceiling is a written,
+documented decision in [docs/compatibility.md](docs/compatibility.md), so no cap
+is ever a surprise.
 
 | What can pile up | What stops it |
 |---|---|
@@ -220,7 +222,7 @@ never mentioned.
 | TCP connections and frames | Bounded |
 | WebSocket send queues | Bounded; a slow client is disconnected |
 
-The overflow policies, set globally and overridable per node:
+You set the overflow policy globally and override it per node:
 
 | Policy | What happens |
 |---|---|
@@ -229,116 +231,115 @@ The overflow policies, set globally and overridable per node:
 | `drop-oldest` | The head of the queue goes to make room. Counted and announced. For "only the latest reading matters." |
 | `error` | The send is refused and raised to a Catch node, so the flow decides. |
 
-Nothing gets thrown away quietly. Every drop is counted, pushed to the editor as
+Every drop is counted, pushed to the editor as
 an event, and exported as a metric you can alert on. When a limit bites, you find
 out from a graph, not from an operator.
 
-### One goroutine per node
+### One busy node never slows the rest of the flow
 
-Every node instance gets its own goroutine and its own inbox. Ordered within a
-node, parallel across nodes. A Function node doing real work occupies one core
-while the editor, the API, the websocket and every other flow keep moving.
+Every node instance gets its own goroutine and its own inbox. Messages stay
+ordered within a node and run in parallel across nodes. A Function node doing
+real work occupies one core, so the editor, API, websocket and every other flow
+keep moving.
 
-### Every recipient gets its own copy
+### Two branches can never corrupt each other's message
 
 When a wire fans out, every node on the other end gets its own copy of the
-message, so two branches that each think they own it can't corrupt each other,
-and a branch never behaves differently from its identical-looking siblings
-because of the order you wired them in. That's a bug that reproduces on Tuesdays,
-and it doesn't exist here.
+message. Two branches that each think they own it cannot corrupt each other.
+The order you wired the branches in never changes how a sibling behaves, so
+order-dependent bugs cannot happen here.
 
-It isn't free. Copying a small message (a reading and a topic) costs 411 to
-453 ns and 680 bytes, and a five-node chain moves a message every 1.14 to
-1.40 µs, copies included. Where copying hurts is a big binary payload: a 1 MiB
-buffer costs 128 to 156 µs and another megabyte on the heap for every recipient.
-So large binary payloads travel as `ImmutableBytes`, which shares the buffer
-instead of copying it: **250 to 279 ns and 360 bytes for the same 1 MiB
-message.** The file and HTTP nodes hand binary payloads out that way already, so
-you get it without asking.
+Copying a small message (a reading and a topic) takes 411 to 453 ns and 680
+bytes. A five-node chain moves a message every 1.14 to 1.40 µs, copies
+included. Copying matters for a big binary payload. A 1 MiB buffer costs 128 to
+156 µs and another megabyte on the heap for every recipient. So large binary
+payloads travel as `ImmutableBytes`, which shares the buffer instead of copying
+it. The same 1 MiB message costs **250 to 279 ns and 360 bytes.** The file and
+HTTP nodes hand binary payloads out that way already, so you get it without
+asking.
 
 Those are `go test -run=XXX -bench='Clone|ChainThroughput' -benchmem -count=5
 ./internal/engine/ ./internal/runtime/`, same box, Go 1.27.1, `main` at
 `3ca2ea4`, 2026-09-29.
 
-### Context that can count
+### Counters stay correct under load and survive a restart
 
 Flow and global context have `get` and `set`, and they also have
 `CompareAndSwap`, `Increment` and `Update`. Two branches doing get-modify-set on
-one counter race each other and lose updates, and there's nothing you can do
-about it with get and set alone. With `Increment` there's nothing to race. The
-test throws 10,000 concurrent increments at one counter under the race detector
-and loses none.
+one counter race each other and lose updates. With `Increment` there is nothing
+to race. The test throws 10,000 concurrent increments at one counter under the
+race detector and loses none.
 
-And it survives a restart. Flow, global and node context live in a SQLite file
-on the volume, loaded when a scope is first used and written behind, so a counter
-or a latch in a flow is where you left it when the pod comes back. The atomic
-operations are the same code as before. Changes are batched into one write every
-thirty seconds and a value set to what it already was writes nothing, because we
-care what this does to an SD card more than we care about being clever. A clean
-stop writes everything; a `kill -9` loses up to those thirty seconds, and
-`store.context.flushInterval` is the knob. Details, and what it costs a card, are
-in [docs/durable](docs/durable/README.md).
+Context also survives a restart. Flow, global and node context live in a SQLite
+file on the volume. Each scope loads when it is first used and writes behind. A
+counter or a latch in a flow is where you left it when the pod comes back. The
+atomic operations are the same code as before. Changes are batched into one
+write every thirty seconds. A value set to what it already was writes nothing,
+so an SD card sees only real changes. A clean stop writes everything. A `kill -9`
+keeps everything up to the last batch, and `store.context.flushInterval` sets
+that interval. Details, and what it costs a card, are in
+[docs/durable](docs/durable/README.md).
 
 ## Store and forward
 
-Mark a wire durable and, while the node on the other end keeps up, it is an
-ordinary wire and writes nothing to disk. The moment that node stops taking
-messages, the wire spills to the same SQLite file before the sender moves on, and
-a pump delivers them oldest first until the target takes each one, in batches of
-up to 256 for a target that writes to a database in one go (InfluxDB does), and one at a
-time for the rest. So the historian goes down, the readings pile up on disk instead of blocking
-the flow or getting dropped, and they go in, in order, when it comes back. The
-price of writing nothing while it's healthy is that a `kill -9` then loses what
-was in memory, about one poll's worth, and we'd rather say that here than have you
-find out.
+A slow or stopped historian never has to cost you a reading. Mark a wire durable.
+While the node on the other end keeps up, it is an ordinary wire and writes
+nothing to disk. The moment that node stops taking messages, the wire
+spills to the same SQLite file before the sender moves on. A pump then delivers
+them oldest first until the target takes each one. A target that writes to a
+database in one go (InfluxDB does) gets batches of up to 256. The rest get one
+at a time. So when the historian goes down, readings pile up on disk instead of
+blocking the flow or getting dropped. They go in, in order, when it comes back.
+A healthy durable wire writes nothing, so a `kill -9` loses what was in memory,
+about one poll's worth. That is the trade for a wire that leaves your disk alone
+while the target is up.
 
 ```json
 { "id": "count", "type": "function", "ew_durable": ["influx"], "wires": [["influx", "reply"]] }
 ```
 
-You don't have to write the key by hand. Double-click the wire in the editor and
+You don't have to write the key by hand: double-click the wire in the editor and
 tick *Durable*.
 
-It survives a restart, keeps order, honors a disk quota (256 MiB by default, and
-the overflow policy of the node on the other end decides what gives when it's
-full), and shows its depth as `hotloop_flow_durable_wire_depth`. It's
-at-least-once, not exactly-once, and we'd rather tell you that here than have you
-find out in a postmortem: the exact words, and how `influxdb out` stays correct
-anyway, are in [docs/durable](docs/durable/README.md).
+A durable wire survives a restart, keeps order, honors a disk quota and shows
+its depth as `hotloop_flow_durable_wire_depth`. The quota is 256 MiB by default.
+The overflow policy of the node on the other end decides what gives when the
+disk is full. Delivery is at-least-once. The exact guarantee, and how
+`influxdb out` stays correct anyway, are in [docs/durable](docs/durable/README.md).
 
-The proof is `docs/durable/store-and-forward.sh`: a real InfluxDB 2.9.1 in Podman
-under twenty readings a second, killed for ten minutes, brought back, with the
-runtime killed with `kill -9` once mid-outage and once mid-drain. 15,982 readings
-accepted, 15,982 rows stored, none missing, none doubled. A healthy durable wire
-writes nothing of its own, and with context flushed every thirty seconds the
-whole process wrote 1.7 MiB an hour at twenty messages a second (0.04 GB a day).
-The tables and the commands are in [docs/durable](docs/durable/README.md).
+The proof is `docs/durable/store-and-forward.sh`. It runs a real InfluxDB 2.9.1
+in Podman at twenty readings a second. It stops InfluxDB for ten minutes and
+brings it back. Flow itself was killed with `kill -9` once mid-outage and once mid-drain.
+The result is 15,982 readings accepted and 15,982 rows stored, none missing,
+none doubled. A healthy durable wire writes nothing of its own. With context
+flushed every thirty seconds, the whole process wrote 1.7 MiB an hour at twenty
+messages a second. That is 0.04 GB a day. The tables and the commands are in
+[docs/durable](docs/durable/README.md).
 
-### A message the target refuses forever
+### Move past a message the target refuses for good
 
-By default a wire keeps retrying a message its target fails, with a pause that
-grows to five seconds, and nothing behind that message moves. For a historian
-that's down that's exactly right. For one malformed reading the historian will
-never accept it's a wire stuck for good, so there's a way out, and it's off
-until you ask for it.
+By default a wire keeps retrying a failed message, and the pause grows to five
+seconds. Nothing behind that message moves, which is exactly right for a
+historian that is down. One malformed reading the historian will never accept
+needs a way out, so Flow has one. It starts when you give the wire a set number
+of attempts.
 
 ```json
 { "id": "count", "type": "function", "ew_durable": ["influx"], "ew_durable_attempts": { "influx": 20 }, "wires": [["influx", "reply"]] }
 ```
 
-Give the wire a number of attempts, in the editor's wire dialog or as above, and
-after the target has refused one message that many times from the queue the wire
-raises it to the flow as an error from the node that refused it, with the message
-attached the way any node error carries it, and moves on to the next. A Catch
-node on that flow gets it and can park it, alert on it or write it somewhere.
-With no Catch the error still shows in the debug sidebar and the message is gone,
-so wire one. The first refusal, in memory, reaches the Catch as it always did, so
-a Catch sees the same message twice: once when it first failed and once when the
-wire gave up. The count is per message and in memory, so a restart starts it
-over. `hotloop_flow_durable_wire_given_up_total` counts them, beside the depth.
-A limit that isn't a whole number of 1 or more is reported and the wire carries
-on retrying, because ignoring it quietly would leave a wire stuck that somebody
-had told to stop.
+Give the wire a set number of attempts, in the editor's wire dialog or as above.
+After the target refuses one message that many times, the wire raises an error
+from that node into the flow. The message is attached the way any node error
+carries it, and the wire moves on to the next. A Catch node on
+that flow receives the error. It can park the message, alert on it or write it
+somewhere, so wire one. Without a Catch the error shows in the debug sidebar and
+the message is gone. A Catch sees the same message twice. It sees it at the
+first refusal, in memory, and again when the wire gives up. The count is per message
+and held in memory, so a restart starts it over.
+`hotloop_flow_durable_wire_given_up_total` counts the given-up messages, beside
+the depth. A limit that isn't a whole number of 1 or more is reported, and the
+wire carries on retrying.
 
 ---
 
@@ -2040,29 +2041,31 @@ the dialog.
 
 ## Subflows
 
-Each instance gets its own copy of the template's nodes, its own flow context,
-and its own resolved properties. The same template renders `4.2 bar` in one
-instance and `4.2 kPa` in the next, verified end to end through a real deploy
-rather than asserted in a unit test.
+Wrap a set of nodes once and reuse them everywhere, each instance set up on its
+own. Each instance gets its own copy of the template's nodes, its own flow
+context, and its own resolved properties. The same template renders `4.2 bar` in
+one instance and `4.2 kPa` in the next. That is verified end to end through a
+real deploy, not asserted in a unit test.
 
-Expansion produces a **separate graph** rather than rewriting the parsed flows,
-and that is the whole design decision. The flow file is never touched, so the
-byte-identical round trip still holds, and the expanded graph is an ordinary
-graph, so the scheduler, the Catch routing, the metrics, and the editor's status
-events all work inside a subflow with no special cases anywhere.
+Expansion produces a **separate graph** instead of rewriting the parsed flows.
+That one design decision leaves the flow file untouched, so the byte-identical
+round trip still holds. The expanded graph is an ordinary graph. The scheduler, Catch
+routing, metrics and status events all work inside a subflow, with no special
+cases.
 
 Nesting works. An error nobody catches inside a subflow walks out to the Catch
-node on the calling tab, because otherwise a subflow is just a place where errors
-go to disappear. A configuration node declared inside a template is **shared** by
-every instance rather than copied, since an MQTT broker inside a subflow is an
-author saying "share this", and copying it would open one connection per instance
-against something that is almost certainly counting them.
+node on the calling tab. No error disappears. A configuration node declared
+inside a template is **shared** by every instance instead of copied. An MQTT
+broker inside a subflow means the author wants one connection. Copying it would
+open one connection per instance against something that is almost certainly
+counting them.
 
 ---
 
 ## Quick start
 
-From source:
+Get Flow serving its editor on port 1880, with the admin account and credential
+secret it needs to start. Build it from source:
 
 ```bash
 cd web && npm install && npm run build && cd ..
@@ -2076,11 +2079,11 @@ export HOTLOOP_FLOW_CREDENTIAL_SECRET="$(openssl rand -hex 32)"
 ./hotloop-flow
 ```
 
-The editor build comes first and is not optional. The bundle is embedded with
-`go:embed`, so a Go build without it fails on a missing pattern rather than
-producing a binary with no editor in it.
+Build the editor first. The bundle is embedded with `go:embed`, so a Go build
+succeeds only once the bundle exists. Every binary it produces has the editor
+inside.
 
-Or skip all of that:
+Or run the published image and skip the build:
 
 ```bash
 podman run --rm -p 1880:1880 -v hotloop-flow-data:/data \
@@ -2091,18 +2094,20 @@ podman run --rm -p 1880:1880 -v hotloop-flow-data:/data \
 ```
 
 Generate the hash with `podman run --rm ghcr.io/hotloop-io/hotloop-flow:2.23.2
-hash-password -password 'something-long'`. The image is distroless nonroot with
-no shell in it, so there is nothing to `exec` into and nothing for anybody who
-gets code execution to pivot with.
+hash-password -password 'something-long'`. The image is distroless and runs as
+nonroot with no shell in it. There is nothing to `exec` into and nothing to
+pivot with.
 
-Then open <http://localhost:1880>. Drop a `flows.json` into the data directory
-and restart, or just build the flow in the editor. The editor is Astro with
-Svelte islands over a canvas of plain TypeScript and native SVG, built to static
-files inside the binary: 190.7 kB of JS and 30.1 kB of CSS minified, 62.5 kB and
-6.8 kB gzipped, read from `web/dist/_astro` after `npm run build`. Nothing in it
-is fetched from anywhere, so it works on a box with no internet.
+Open <http://localhost:1880> to build the flow in the editor. Or drop a
+`flows.json` into the data directory and restart. The editor is Astro with Svelte
+islands over a canvas of plain TypeScript and native SVG. It is built to static
+files inside the binary, so it works on a box with no internet. Read from
+`web/dist/_astro` after `npm run build`, its size is:
 
-### The commands
+- JS: 62.5 kB gzipped, 190.7 kB minified
+- CSS: 6.8 kB gzipped, 30.1 kB minified
+
+### Every command the binary runs
 
 | Command | What it does |
 |---|---|
@@ -2479,10 +2484,10 @@ capability dropped, and the chart's three network modes (`cluster`, `host`, and
 
 ## When it refuses to start
 
-Past the plain config errors (a YAML typo, a port out of range), it refuses to
-start for five reasons, all on purpose. Every one prints the fix instead of a
-stack trace, because whoever reads it is staring at a CrashLoopBackOff and
-doesn't need my Go paths.
+Beyond plain config errors such as a YAML typo or a bad port, Flow
+refuses to start for five reasons. Every refusal protects the plant on purpose.
+Each one prints the fix instead of a stack trace. Whoever is staring at a
+CrashLoopBackOff reads the answer in the log.
 
 | Refusal | Fix |
 |---|---|
@@ -2492,20 +2497,18 @@ doesn't need my Go paths.
 | No credential secret | Set `HOTLOOP_FLOW_CREDENTIAL_SECRET`. Or `HOTLOOP_FLOW_ALLOW_PLAINTEXT_CREDENTIALS=true` if this instance holds no secrets at all. |
 | `discovery` or `exec` enabled with an empty allowlist | List what is permitted, or turn the thing off. An empty allowlist read permissively is exactly how a narrow capability becomes a shell. |
 
-What it will *not* refuse to start over is one bad node. A flow with a single
-broken node runs every other node and logs the failure, because taking a line
-down over one typo in one dialog is worse than running 40 nodes out of 41 and
-saying so. Same with an exec allowlist that names something not on the `PATH`
-yet: it warns at boot and resolves it again when a flow uses it, since an init
-container or a mounted volume can legitimately bring it in after start-up.
+One bad node never stops Flow from starting. A flow with a single broken node
+runs every other node and logs the failure. Running 40 nodes out of 41 and
+saying so beats taking a line down over one typo in one dialog. An exec
+allowlist that names something not on the `PATH` yet warns at boot. It resolves
+again when a flow uses it, since a mounted volume can bring it in after
+start-up.
 
-If the flow file won't parse, it tries the backups newest first, keeps the
-corrupt file next to it as `.corrupt`, and logs exactly which backup it fell
-back to. If none of them parse either, it stops there, rather than come up empty
-and look healthy while every flow you had is gone. And a deploy writes the flow
-file *before* it stops the old runtime, so if the save fails, your previous
-flows keep running instead of the line going down over a bad save. That order is
-not the obvious one, it is not an accident, and a test fails if anybody swaps it.
+If the flow file won't parse, Flow tries the backups newest first. It keeps the
+corrupt file next to it as `.corrupt` and logs exactly which backup it fell back
+to. If none of them parse, it stops there. It never comes up empty and looks
+healthy while every flow you had is gone. A deploy writes the flow file *before*
+it stops the old runtime. If the save fails, your previous flows keep running. That order is deliberate, and a test fails if anybody swaps it.
 
 ---
 
