@@ -360,7 +360,7 @@ A note goes in with the deploy, as `"note"` in the wrapped document (`{"rev": ..
 
 Two things it does that you'd only miss once they bit you:
 
-- **A hand edit gets caught.** Somebody can edit the flow file while the process is down. If the file on disk isn't the last thing the log recorded, startup records it as a `baseline` entry that says so. Same on the first start with a
+- **A hand edit gets caught.** Somebody can edit the flow file while the process is down. If the file on disk isn't the last thing the log recorded, startup records a `baseline` entry that says so. Same on the first start with a
   flow file already there. Otherwise a hand edit quietly becomes a past nobody
   wrote down.
 - **A log that can't be written doesn't stop the line.** The flow file is already saved by then. Refusing the deploy would leave the disk and the running flows disagreeing until the next restart. The deploy goes ahead, and
@@ -389,7 +389,7 @@ Moved on the canvas only
   debug "ok" (ok1)
 ```
 
-The diff lists what was added, removed and changed, property by property with the old and new value. It also says which wires moved by output port. It keeps **layout apart from logic**. Moving, resizing or hiding a label is "moved on the canvas", never a change, so a tidy-up reads as a tidy-up. A credential reads as "set" or "changed", never with
+The diff lists what was added, removed and changed, property by property with the old and new value. It also says which wires moved by output port. It keeps **layout apart from logic**. Moving, resizing or hiding a label is "moved on the canvas", never a change. A tidy-up reads as a tidy-up. A credential reads as "set" or "changed", never with
 its value. Edits inside a subflow show up on the subflow, and dragging one of its
 ports is layout too.
 
@@ -397,8 +397,7 @@ Same answer everywhere, from one engine package:
 
 - `GET /deployments/{from}/diff/{to}` compares two deployments.
 - `POST /flows/diff` compares what's live with a document nobody has deployed yet, so you can look before pressing deploy.
-- `hotloop-flow diff old.json new.json` on the command line. `-json` for a
-  program. Exits 1 when something differs, like `diff`.
+- `hotloop-flow diff old.json new.json` runs on the command line, with `-json` for a program, and it exits 1 when something differs, like `diff`.
 - **Inside git.** Make it git's diff driver for flow files. Then `git diff`, `git log -p` and `git show` print the semantic diff instead of a JSON hunk:
 
   ```bash
@@ -423,7 +422,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   http://localhost:1880/deployments/41/rollback
 ```
 
-A rollback deploys an old record again **as a new record**. History stays append-only. Deployment 41 isn't touched, and the rollback is its own entry that says "rollback to deployment 41", who did it, and why. The flow file comes back
+A rollback deploys an old record again **as a new record**. History stays append-only. Deployment 41 isn't touched. The rollback is its own entry that says "rollback to deployment 41", who did it, and why. The flow file comes back
 byte for byte, so it's the same revision it was then.
 
 **The credentials come back too.** Every record carries them as they stood, so a node you deleted returns with its broker password and logs in. That is tested against a real Mosquitto that refuses anonymous clients. Delete the subscriber, deploy, roll back, and it logs in again and messages flow. CI runs that broker on every pull request.
@@ -435,8 +434,8 @@ already removed is a 404. A record whose credentials can't be decrypted with the
 
 ### In the editor
 
-**Deploy doesn't deploy.** It opens a review. The review shows the engine's diff against what's running, drawn on the canvas and listed in words, with a box for the note. Green is added, amber is changed and blue is only moved. Red ghosts sit where removed nodes and wires used to be. A tab with anything changed on it gets a dot. The
-second Deploy button is the one that deploys, and the note goes in the log. Edit anything while the review is open and it closes, because a review of something you've since changed misstates what you're about to push.
+**Deploy doesn't deploy.** It opens a review. The review shows the engine's diff against what's running, drawn on the canvas and listed in words. It has a box for the note. Green is added, amber is changed and blue is only moved. Red ghosts sit where removed nodes and wires used to be. A tab with anything changed on it gets a dot. The
+second Deploy button is the one that deploys, and the note goes in the log. Edit anything while the review is open and it closes. A review of something you've since changed misstates what you're about to push.
 
 **The history panel** lists every deployment with who, when and the note.
 *Changes* opens that deployment on a read-only canvas with what it changed drawn on it. Your working copy sits underneath and stays exactly as you left it.
@@ -448,7 +447,7 @@ deploys it.
 theirs was. Now it says who deployed, when, their note and their change node by node. Then it lets you load theirs, overwrite with yours, or keep editing.
 
 **Copy, cut and paste work like you'd expect, and they speak the flow file.**
-Select nodes and press Ctrl+C. Your clipboard then holds the same JSON every other flow tool reads. Paste it into a chat, a ticket or another box. Paste puts it where your pointer is, with new ids every time. Pasting twice gives you two copies and never a collision. A wire to something you didn't copy is cut rather than left pointing at nothing. A configuration node the nodes use comes along. If that configuration node is already in the flow you are pasting into, the copy shares it. That avoids a second connection to something that counts them.
+Select nodes and press Ctrl+C to put the same JSON every other flow tool reads on your clipboard. Paste it into a chat, a ticket or another box. Paste puts it where your pointer is, with new ids every time, so pasting twice never collides. A wire to something you didn't copy is cut rather than left pointing at nothing. A configuration node the nodes use comes along. If that configuration node is already in the flow you are pasting into, the copy shares it. That avoids a second connection to something that counts them.
 Credentials never go on the clipboard. A password in a paste buffer is how it ends
 up in a bug report.
 
@@ -457,7 +456,7 @@ a box to copy from, a Download button, and a file picker on the way in. Garbage
 gets a reason ("the id a appears twice", "entry 1 has no id") and the dialog
 stays open. A node type this runtime doesn't have comes in grey and dashed, and the import tells you which ones. A loud report beats a silently dropped node.
 
-A screen is part of that file. The HotLoop Glass screens a flow draws (`ui_tab`, `ui_group` and the widgets) are nodes in the flow. A customer's screens therefore travel with their flows through Export and Import, and none of them lives in HotLoop Flow itself.
+A screen is part of that file. The HotLoop Glass screens a flow draws (`ui_tab`, `ui_group` and the widgets) are nodes in the flow. A customer's screens therefore travel with their flows through Export and Import. None of them lives in HotLoop Flow itself.
 
 **Subflows are edited on a canvas of their own.** Press *+ subflow*, and it opens
 with its input and output ports on it. Wire them to the nodes inside like
@@ -469,12 +468,12 @@ property. A subflow can't be placed inside itself or inside one that holds it. O
 next deploy find out.
 
 **Selection to subflow.** Select nodes and press *Selection to subflow*. They
-move into a subflow of their own and an instance takes their place. Every wire that crossed the edge of the selection becomes a port. The one way in is the subflow's input, and each output of a selected node that went somewhere else is an output of the subflow. The flow therefore does what it did. A subflow has one input. If the selection is wired into two different nodes, Flow says so and changes nothing, because feeding both from both would be a different flow. Select a
-group and it comes along with everything in it. A configuration node that belongs to the flow and that only the selection uses goes into the subflow with it. Whatever it points at goes too. One that something left behind also uses goes global instead. The two ends keep sharing the one connection, because a second broker connection on a box that counts them would be a surprise. Environment variables the moved nodes read (typed as env, as `${NAME}`
+move into a subflow of their own and an instance takes their place. Every wire that crossed the edge of the selection becomes a port, so the flow does what it did. The one way in is the subflow's input. Each output that went somewhere else is an output of the subflow. A subflow has one input. If the selection is wired into two different nodes, Flow says so and changes nothing, because feeding both from both would be a different flow. Select a
+group and it comes along with everything in it. A configuration node that belongs to the flow and that only the selection uses goes into the subflow with it. Whatever it points at goes too. One that something left behind also uses goes global instead. The two ends keep sharing the one connection, so the box never sees a second broker connection. Environment variables the moved nodes read (typed as env, as `${NAME}`
 or `$(NAME)` in a string, or `env.get`) and that the flow declares become properties of the subflow. They forward to the flow, so the value still comes from where it did, and the instance can override it. Ctrl+Z undoes the lot.
 
 **Flows.** Double-click a tab, or press *Flow properties*, to rename it or
-delete it. Deleting asks first. It takes every node on the flow with it and cuts the wires and links other flows had into it, so the file isn't left pointing at nothing. It takes the deleted nodes out of any Catch, Status or Complete scope
+delete it. Deleting asks first, then it takes every node on the flow with it. It also cuts the wires and links other flows had into it, so the file isn't left pointing at nothing. It takes the deleted nodes out of any Catch, Status or Complete scope
 that named them, too. A Catch or Status whose whole list was deleted keeps its last id, because an empty list means the whole flow. A node never flips from watching one thing to watching everything behind your back. Ctrl+Z brings it
 back until you deploy. The last flow can't be deleted, because a runtime with no
 flow has nowhere to put a node.
@@ -493,10 +492,7 @@ blue, and the node it leaves gets `ew_durable` in the file. The mark is on the
 pair of nodes, so it holds for every wire between them. It's wiring to the
 runtime, so marking one never restarts the node.
 
-**Groups.** Ctrl+G wraps the selection, Ctrl+Shift+G takes it apart. Double-click
-the title bar to name and colour it. Drag a group and everything in it goes with
-it. Drag a node into one and it joins, drag it out and it leaves. Groups nest.
-Deleting a group deletes what's in it, and Ctrl+Z puts it all back.
+**Groups.** Ctrl+G wraps the selection and Ctrl+Shift+G takes it apart, while a double-click on the title bar names and colors it. Drag a group and everything in it goes with it. Drag a node into one and it joins, drag it out and it leaves, and groups nest. Deleting a group deletes what's in it, and Ctrl+Z puts it all back.
 
 **Search** (Ctrl+F, or the button) looks in every flow and subflow at once. It covers names, types, ids and every setting, including a line in the middle of a function body.
 A hit takes you to the right tab with the node selected and in the middle of the
@@ -504,7 +500,7 @@ view. Configuration nodes show up too, and their hit opens their dialog, since
 they have no place on a canvas.
 
 **Debug filtering.** Narrow the sidebar to one flow, to the nodes you've got
-selected, to a word, or to just the errors. It applies to what's already in the log, not only to what arrives next, so narrowing it keeps the line you were looking at.
+selected, to a word, or to just the errors. It applies to what's already in the log as well as what arrives next, so narrowing it keeps the line you were looking at.
 
 Every pull request clicks through all of it in a real browser, against the real binary with the editor embedded. That includes every node dialog the runtime offers. The list comes from `GET /nodes`, so a node added next month is in the test next month without anyone remembering to add it. Playwright is a dev
 dependency of `web/e2e` only and never reaches the bundle. Writing those tests found two things that had never worked in Chromium. They were double-clicking a node to open its dialog and dragging a wire onto a node. The canvas holds the pointer for the whole drag. The event's target was therefore always the canvas, and a wire let go over a node never found the node. Both about as embarrassing as bugs get in a visual
@@ -522,8 +518,7 @@ hotloop-flow deploy -file flows.json -note "PR #12: line 3 pressure check"
 
 `deploy` prints the diff against what's running, the same text as everywhere else. It then deploys against the revision that diff was made from. If somebody
 deploys in between, that's a 409 and a red pipeline, not a quiet overwrite.
-`-expect-rev` pins it to the revision a reviewed plan was made against, and
-`-dry-run` prints the diff and deploys nothing. A file with nothing to change deploys nothing and adds nothing to the history. A merge that didn't touch the flows leaves the log clean. A node that fails to start deploys and still fails the job, because the rest of the flow is running and somebody needs to look. `export -deployment 41` gets any deployment back out of the history.
+`-expect-rev` pins it to the revision a reviewed plan was made against. `-dry-run` prints the diff and deploys nothing. A file with nothing to change deploys nothing and adds nothing to the history. A merge that didn't touch the flows leaves the log clean. A node that fails to start deploys and still fails the job, because the rest of the flow is running and somebody needs to look. `export -deployment 41` gets any deployment back out of the history.
 
 **A pipeline never holds an admin password.** It gets an API token:
 
@@ -534,7 +529,7 @@ hotloop-flow token -name ci
 prints a token, once, for the CI secret store, and the hash to give the
 runtime: `HOTLOOP_FLOW_DEPLOY_TOKEN_HASH` for a deploy token, or `auth.tokens`
 in the config file for anything else. The runtime only ever holds the hash, same
-as a password. A deploy token can read the flows and deploy, which includes rolling back. It has no settings, no inject and no editor. Both commands read the token from `HOTLOOP_FLOW_TOKEN` (or `-token-file`) and the instance from `HOTLOOP_FLOW_URL` (or `-url`). A token on the command line would land in the process list and every CI log that echoes the command, so it never goes there. The
+as a password. A deploy token can read the flows and deploy, which includes rolling back. It has no settings, no inject and no editor. Both commands read the token from `HOTLOOP_FLOW_TOKEN` (or `-token-file`) and the instance from `HOTLOOP_FLOW_URL` (or `-url`). A token on the command line would land in the process list and every CI log that echoes the command. It never goes there. The
 history shows the token as the deployer, `token:ci`, with the note the pipeline
 passed.
 
@@ -543,7 +538,7 @@ from git keeps every broker password exactly where it was.
 
 ### A git mirror, if you want one
 
-The deployment log lives on the box. A repository is where everybody else already looks. It has a web view, blame, backups and people who know how to read it. Point Flow at one and every deployment becomes a commit of the flow file, on a branch only Flow writes to. It is **authored by whoever deployed it**, at the time they deployed it, with their note as the message:
+The deployment log lives on the box. A repository is where everybody else already looks. It has a web view, blame, backups and people who know how to read it. Point Flow at one and every deployment becomes a commit of the flow file. The commit lands on a branch only Flow writes to. It is **authored by whoever deployed it**, at the time they deployed it, with their note as the message:
 
 ```yaml
 history:
@@ -557,9 +552,9 @@ history:
 The password is an access token from the git server. It goes in `HOTLOOP_FLOW_GIT_PASSWORD` from a Secret and never in the file (`HOTLOOP_FLOW_GIT_URL`
 and `HOTLOOP_FLOW_GIT_USERNAME` work too). A URL with a password in it is refused at startup, so the URL can always be logged. Flow takes `http://` and `https://` only. The image has no git binary for `file://` and no keys for `ssh://`, and refusing to start beats a mirror that fails on every push. Rollbacks and startup baselines say what they are in the commit. Every commit carries a `Flow-Deployment: N` trailer, which is how a restarted process, or one whose clone got wiped, picks up exactly where the repository says it got to, without a duplicate.
 
-**It never holds up a deploy.** Pushing happens on its own goroutine. A git server that is down, slow or refusing the push costs a deploy nothing. The commits wait in a local clone under `data/git-mirror` and go out on the next push that works, retried every minute. `GET /deployments` says how far the
+**It never holds up a deploy.** Pushing happens on its own goroutine. A git server that is down, slow or refusing the push costs a deploy nothing. The commits wait in a local clone under `data/git-mirror`. They go out on the next push that works, retried every minute. `GET /deployments` says how far the
 mirror got and the last error, and `hotloop_flow_git_mirror_behind_deployments`
-is the number to alert on. Tested against git's own smart-HTTP server behind basic auth. Three deploys make three commits by three authors. A push the server refuses waits and catches up when it stops refusing, and a deploy with a git server that takes ten seconds to say no returns in milliseconds.
+is the number to alert on. Tested against git's own smart-HTTP server behind basic auth. Three deploys make three commits by three authors. A push the server refuses waits and catches up when it stops refusing. A deploy with a git server that takes ten seconds to say no returns in milliseconds.
 
 It's pure Go (go-git), so the binary stays static. It costs about 3.8 MB of
 binary, which is why it's measured and not assumed. The ceiling in CI is 50 MiB,
