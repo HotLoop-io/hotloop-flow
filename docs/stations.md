@@ -2,7 +2,7 @@
 
 A tenant in EmberNet can run several HotLoop Flow installs, one at each plant or line. We call each one a station. This page puts one flow file, and so one set of FlowLab diagrams, on all of them, checks each one, and puts a station back if it fails.
 
-The short version is that `hotloop-flow stations push -tenant acme -file flows.json` pushes to the stations EmberNet shows as running for `acme`, one at a time. If a station is not right afterwards, that station goes back to what it had and the push stops. If the file would restart a running logger, nothing happens until you say that may.
+The short version is that `hotloop-flow stations push -tenant acme -file flows.json` pushes to the stations EmberNet shows as running for `acme`, one at a time. If a station is not right afterwards, that station goes back to what it had and the push stops. If the file would restart a running logger, nothing happens until you say the restart is agreed.
 
 ## Where the stations come from
 
@@ -27,11 +27,11 @@ The dashboard address comes from `-dashboard` or `HOTLOOP_FLOW_DASHBOARD_URL`, a
 | `-settle 5s` | How long a station's diagrams get to start before the check calls them not running. |
 | `-json` | The report as JSON. |
 
-Exit status 0 means every station is done. Status 3 means a station failed and the push stopped, and 4 means the push is waiting for you to agree to restarts. Status 5 means stations were skipped because they did not answer or could not be planned.
+Exit status 0 means every station is done. Status 3 means a station failed and the push stopped, and 4 means the push is waiting for you to agree to restarts. Status 5 means stations were skipped because they did not answer or cannot be planned.
 
 ## What a push does
 
-First it plans every station without changing one. For each station it reads the live flow file and revision, finds the deployment record it could go back to, and lists its diagrams. It then works out which running loggers the file would restart. Then, if nothing needs a yes, it goes station by station in name order.
+First it plans every station without changing one. For each station it reads the live flow file and revision, finds the deployment record it can go back to, and lists its diagrams. It then works out which running loggers the file would restart. Then, if nothing needs a yes, it goes station by station in name order.
 
 1. **Deploy** the file with the revision the plan saw, so a deploy somebody made in between is refused and never overwritten. Only what changed restarts. Credentials never travel. Each station keeps its own passwords, and an instrument's writes stay off until someone on that station turns them on.
 2. **Check.** The station must answer the revision every station is to have. The revision comes from the file's content, so the same file is the same revision everywhere. The push says what it is before it starts. Every diagram in the file that starts by itself must be on the station, with no problem, and running or finished within the settle time. A node that did not start fails the check too.
