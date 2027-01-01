@@ -80,7 +80,7 @@ The canvas is what's running. The debug dock under it prints what your debug nod
 ![The review panel listing one changed node, with a note box, beside the canvas with that node outlined](docs/screenshots/review.png)
 ![The same, in dark](docs/screenshots/review-dark.png)
 
-Deploy opens a review instead of deploying. It draws the change on the canvas, writes it out in words, and asks you for a note. The note lands in the history beside your name. Whoever gets the call at 2 a.m. can see what changed and why.
+Deploy opens a review instead of deploying. It draws the change on the canvas, writes it out in words, and asks you for a note. The note lands in the history beside your name, so whoever gets the call at 2 a.m. can see what changed and why.
 
 ### Follow a message down the wires
 
