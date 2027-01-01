@@ -1,15 +1,8 @@
 # Plugins without npm
 
-A Node-RED community node is an npm package. It needs Node.js on the box, and
-once it's installed it runs inside the runtime's own process with everything that
-process can reach. Flow doesn't run those and never will, so here is what it does
-instead: a plugin is a WebAssembly module in a sandbox with a memory ceiling and a
-timeout, it comes with a descriptor the editor draws its dialog from, it's signed,
-and it gets no host access unless it asks for it and you grant it.
+A Node-RED community node is an npm package. It needs Node.js on the box. Once it's installed it runs inside the runtime's own process with everything that process can reach. Flow runs a different kind of plugin. A plugin is a WebAssembly module in a sandbox with a memory ceiling and a timeout. It comes with a descriptor the editor draws its dialog from, and it's signed. It gets host access only when it asks for it and you grant it.
 
-What that means for you: you can read a plugin's whole contract in one JSON file
-before it runs, the box refuses anything that isn't signed by a key you chose, and
-the worst a buggy plugin can do is fail its own messages.
+What that means for you is three things. You read a plugin's whole contract in one JSON file before it runs. The box refuses anything that isn't signed by a key you chose. The worst a buggy plugin does is fail its own messages.
 
 ## What a plugin is
 
@@ -30,15 +23,10 @@ restart. Nothing is read at message time.
 
 ### The module
 
-The ABI is the one in the [README](../README.md#two-sandboxes-and-only-one-of-them-runs-flows-yet):
-`hotloop_flow_process` and `hotloop_flow_alloc` are required, `hotloop_flow_free`
-is optional, and everything crosses as JSON. A guest gets
+The ABI is the one in the [README](../README.md#two-sandboxes-and-only-one-of-them-runs-flows-yet). `hotloop_flow_process` and `hotloop_flow_alloc` are required, `hotloop_flow_free` is optional, and everything crosses as JSON. A guest gets
 `{"msg": {...}, "config": {...}}` and returns
 `{"send": [[msgs for output 0], [msgs for output 1]], "status": {...}, "error": "...", "logs": [...]}`.
-A message property that isn't plain JSON, such as the response handle an HTTP In
-node attaches or a binary buffer, isn't given to the guest. The node holds it and
-puts it back on every message the guest sends, unless the guest set that property
-itself, so a plugin can sit between an HTTP In and an HTTP Response.
+The guest doesn't receive a message property that isn't plain JSON, such as the response handle an HTTP In node attaches or a binary buffer. The node holds it and puts it back on every message the guest sends, unless the guest set that property itself. A plugin can therefore sit between an HTTP In and an HTTP Response.
 `config` is what the node's dialog holds. An `error` fails the message to a Catch
 node, and whatever it sent before that is still sent.
 
@@ -48,9 +36,7 @@ loads, and the refusal names the import.
 
 ### The descriptor
 
-`plugin.json` is read strictly. A field Flow doesn't know is a refusal, so a
-misspelled `"capabilites"` is caught instead of becoming a plugin that quietly
-asked for nothing.
+`plugin.json` is read strictly. A field Flow doesn't know is a refusal, so a misspelled `"capabilites"` is caught and never becomes a plugin that quietly asked for nothing.
 
 | Field | |
 |---|---|
@@ -69,15 +55,11 @@ Those three names are reserved.
 
 ## Limits, and what a trap looks like
 
-Every plugin node has its own memory ceiling and its own timeout. The plugin's
-descriptor sets the defaults (16 MiB and one second when it says nothing), a node
-can change them in its dialog, and `plugins.maxMemoryMiB` (64) and
-`plugins.maxTimeout` (5s) are what the box will allow at all. A node asking for
+Every plugin node has its own memory ceiling and its own timeout. The plugin's descriptor sets the defaults, 16 MiB and one second when it says nothing. A node can change them in its dialog. `plugins.maxMemoryMiB` (64) and `plugins.maxTimeout` (5s) are what the box allows at all. A node asking for
 more than the box allows fails the deploy and says which setting to raise.
 
 A guest that grows past its ceiling traps. A guest still running at its timeout
-is stopped. Either way the message goes to the nearest Catch node, the instance is
-thrown away so the next message starts clean, and no other node is touched. What
+is stopped. Either way the message goes to the nearest Catch node. The instance is thrown away so the next message starts clean, and no other node is touched. What
 the Catch node sees in `msg.error.message`:
 
 ```
@@ -85,17 +67,12 @@ plugin hog: wasm guest exceeded its memory limit (calling hotloop_flow_process):
 plugin spin: wasm guest timed out while calling hotloop_flow_process
 ```
 
-The ceiling is held up front: a node with a 64 MiB ceiling accounts 64 MiB of the
-Go heap while its instance exists, whether the guest touches it or not, because
-growing a buffer by copying it would let the host briefly hold several times the
-ceiling. The test that proves it measures what a call allocated in all (256 MiB
-for a 256 MiB ceiling) and that the heap is back where it started after the trap.
+The ceiling is held up front. A node with a 64 MiB ceiling accounts 64 MiB of the Go heap while its instance exists, whether the guest touches it or not. Growing a buffer by copying it would let the host briefly hold several times the ceiling. The test that proves it measures what a call allocated in all (256 MiB for a 256 MiB ceiling). It also checks that the heap is back where it started after the trap.
 So set ceilings to what a plugin needs, not to the biggest number you can type.
 
 ## Capabilities
 
-No capability, no access. Each one is wired in only when the descriptor asks for
-it and `plugins.grants` gives it to that plugin by name.
+No capability, no access. Each one is wired in when the descriptor asks for it and `plugins.grants` gives it to that plugin by name.
 
 | Capability | What it gives | Without it |
 |---|---|---|
@@ -112,16 +89,13 @@ plugins:
     remember: [context.flow]
 ```
 
-Asking for something that isn't granted does not fail at message time. It fails
-the deploy: the flow is refused with a 422 before anything is written, the running
-flows never notice, and the message names the node and the line to add:
+Asking for something that isn't granted does not fail at message time. It fails the deploy. The flow is refused with a 422 before anything is written, the running flows never notice, and the message names the node and the line to add:
 
 ```
 the deploy was refused because of its plugins: node stamp (n1) is a wasm-stamp: the plugin asks for host access the operator has not granted: clock. Add it to plugins.grants.stamp, or remove the capability from the plugin
 ```
 
-A rollback is a deploy, so a rollback to flows that use a plugin whose grant has
-since been taken away is refused the same way. A plugin that is installed but not
+A rollback is a deploy, so a rollback to flows that use a plugin whose grant has since been taken away is refused the same way. A plugin that is installed but not
 granted still shows in the palette, with its capabilities in its help.
 
 ### The context functions
@@ -134,11 +108,7 @@ context_get(scope i32, keyPtr i32, keyLen i32, outPtr i32, outCap i32) -> i32
 context_set(scope i32, keyPtr i32, keyLen i32, valPtr i32, valLen i32) -> i32
 ```
 
-Scope is `0` for flow and `1` for global. `context_get` returns the length of the
-JSON and writes it only if it fits in `outCap`, so a guest that gets back more than
-it offered retries with a bigger buffer. A key that isn't there is `-1`, and `-2`
-means denied: the scope wasn't granted, the key or the JSON was bad, or the store
-said no. A guest can't read a scope it wasn't granted by trying.
+Scope is `0` for flow and `1` for global. `context_get` returns the length of the JSON and writes it when it fits in `outCap`. A guest that gets back more than it offered retries with a bigger buffer. A key that isn't there is `-1`, and `-2` means denied. Denied covers a scope that wasn't granted, a bad key or JSON, and a store that said no. A guest can't read a scope it wasn't granted by trying.
 
 ## Signing, and trusting a publisher
 
@@ -167,11 +137,8 @@ hotloop-flow plugin sign -key acme.key plugins/moving-average
 hotloop-flow plugin verify -trust acme.pub plugins/moving-average
 ```
 
-`keygen` writes a PKCS #8 private key and a PKIX public key as PEM, the same files
-`openssl genpkey -algorithm ed25519` and `openssl pkey -pubout` make, and refuses
-to overwrite either. It prints the key id and the one-line form of the public key.
-Keep the private key out of git. The examples in this repo are signed in CI with a
-key made for that run and thrown away with the runner. No key is committed.
+`keygen` writes a PKCS #8 private key and a PKIX public key as PEM, the same files `openssl genpkey -algorithm ed25519` and `openssl pkey -pubout` make. It refuses to overwrite either. It prints the key id and the one-line form of the public key.
+Keep the private key out of git. CI signs the examples in this repo with a key made for that run and thrown away with the runner. No key is committed.
 
 ### As an operator
 
@@ -179,9 +146,7 @@ On the Helm chart these are `plugins.trustedKeys`, `plugins.grants` and
 `plugins.volume`, in [deploying.md](deploying.md).
 
 You trust a publisher by putting their public key in `plugins.trustedKeys`, or in
-`HOTLOOP_FLOW_PLUGIN_TRUSTED_KEYS`, comma separated. Each entry is the
-`ed25519:<base64>` line, a PEM public key, or the path of a file holding one, which
-is how a mounted Secret or ConfigMap gets in:
+`HOTLOOP_FLOW_PLUGIN_TRUSTED_KEYS`, comma separated. Each entry is the `ed25519:<base64>` line, a PEM public key, or the path of a file holding one. The path is how a mounted Secret or ConfigMap gets in:
 
 ```yaml
 plugins:
@@ -197,9 +162,7 @@ everything they sign. What a plugin may then use is a separate decision, made in
 
 ## When it refuses
 
-A plugin that doesn't load is logged at startup, listed with its reason in
-`GET /plugins`, absent from the palette, and named in the refusal when a flow that
-uses it is deployed. One bad plugin never stops the rest of Flow from starting.
+A plugin that doesn't load is logged at startup and listed with its reason in `GET /plugins`. It is absent from the palette, and it is named in the refusal when a flow that uses it is deployed. One bad plugin never stops the rest of Flow from starting.
 `hotloop-flow plugin verify` runs the same checks, so a publisher sees what an
 operator would.
 
@@ -215,8 +178,7 @@ operator would.
 | Module uses the context functions without declaring a capability | `the module is not usable: guest imports hotloop_flow.context_set but was not given a context capability` |
 | Directory name and `name` differ | `the directory is called "x" and plugin.json says the plugin is "y"; they have to match` |
 
-The signature is checked before the descriptor is parsed and before the module is
-compiled, so unsigned code is never compiled at all.
+The signature is checked before the descriptor is parsed and before the module is compiled, so unsigned code is never compiled.
 
 ## The two examples
 
@@ -230,24 +192,16 @@ Both are in `examples/plugins` and both are built and loaded in CI.
   so it asks for `clock`. It builds with TinyGo's own container, using Podman:
   `podman run --rm -v "$PWD/stamp:/src:ro" -v "$PWD/out:/out" -w /src docker.io/tinygo/tinygo:0.43.0 tinygo build -target=wasip1 -buildmode=c-shared -o /out/plugin.wasm .`
 
-CI pins Rust 1.99.1 and TinyGo 0.43.0 by digest, builds both, signs them with a
-throwaway key, verifies them, tampers with one and checks that it's refused, and
-fails if the tests that load them were skipped.
+CI pins Rust 1.99.1 and TinyGo 0.43.0 by digest, builds both, signs them with a throwaway key and verifies them. It tampers with one and checks that it's refused, and it fails if the tests that load them were skipped.
 
 Flow is a Go house. The host, the signing, the CLI and every test are Go, and
-the TinyGo example is Go. The Rust example is there because a plugin format that
-only worked for the language the host is written in wouldn't be a plugin format,
-and because Rust is what a signal processing library is most likely to already be
-written in. That's the written reason for the one non-Go example. The crates it
-builds with are `serde` and `serde_json`, both MIT or Apache-2.0, compiled into
-the example module and not into Flow.
+the TinyGo example is Go. The Rust example is there because a plugin format that worked for one language only would not be a plugin format. Rust is also what a signal processing library is most likely to already be written in. That's the written reason for the one non-Go example. The crates it builds with are `serde` and `serde_json`, both MIT or Apache-2.0. They compile into the example module and not into Flow.
 
 ## What isn't proven
 
 * Plugins have run on x86 only. No Pi.
 * On Kubernetes the plugin files arrive through `plugins.volume`, any volume
-  source. A ConfigMap holds a plugin only up to its 1 MiB limit, so a plugin the
-  size of the TinyGo example wants a claim.
+  source. A ConfigMap holds a plugin up to its 1 MiB limit, so a plugin the size of the TinyGo example needs a claim.
 * There's no network capability. A plugin can't make a request, and that's on
   purpose until someone has a reason with a host allowlist to go with it.
 * Flow tests run plugins for real, in the same child process as every other node.
