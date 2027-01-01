@@ -206,7 +206,7 @@ you run. Close the server's default, unsecured port on a plant network, because 
 `y` is an array of samples for one channel, or an array of arrays, one per channel in the order named. `dt` is the seconds between samples, one over the rate. A block's length in seconds is its sample count times `dt`, so 1,000 samples at 1,000 samples a second cover 1.000 s. The device's own clock times the samples, as it always
 does. Flow only moves the data. A refusal from the server or the driver comes out on `err` with the driver's own code and text. A server that does not answer in `callTimeoutSec` is a timeout. The task lives for the run, and the server clears it when the run ends, so the hardware is free again.
 
-Supported: analog voltage in, analog current in, and thermocouple temperature in, finite or continuous, with a sample clock and an optional digital start trigger. Not yet built: digital in and out and counters, which use different read calls, plus writes, other trigger types and scaling beyond what the module does.
+Analog voltage in, analog current in and thermocouple temperature in work, finite or continuous, with a sample clock and an optional digital start trigger. Not yet built: digital in and out and counters, which use different read calls, plus writes, other trigger types and scaling beyond what the module does.
 
 **This has not been run against NI's server.** There is no NI hardware, driver, or
 server in our lab. Every test runs against a stand-in server we wrote, which speaks
