@@ -389,7 +389,7 @@ Moved on the canvas only
   debug "ok" (ok1)
 ```
 
-The diff lists what was added, removed and changed, property by property with the old and new value. It also says which wires moved by output port. It keeps **layout apart from logic**. Moving, resizing or hiding a label is "moved on the canvas", never a change. A tidy-up reads as a tidy-up. A credential reads as "set" or "changed", never with
+The diff lists what was added, removed and changed, property by property with the old and new value. It also says which wires moved by output port. It keeps **layout apart from logic**. Moving, resizing or hiding a label is "moved on the canvas", never a change, so a tidy-up reads as a tidy-up. A credential reads as "set" or "changed", never with
 its value. Edits inside a subflow show up on the subflow, and dragging one of its
 ports is layout too.
 
@@ -422,7 +422,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   http://localhost:1880/deployments/41/rollback
 ```
 
-A rollback deploys an old record again **as a new record**. History stays append-only. Deployment 41 isn't touched. The rollback is its own entry that says "rollback to deployment 41", who did it, and why. The flow file comes back
+A rollback deploys an old record again **as a new record**. History stays append-only, so deployment 41 isn't touched. The rollback is its own entry that says "rollback to deployment 41", who did it, and why. The flow file comes back
 byte for byte, so it's the same revision it was then.
 
 **The credentials come back too.** Every record carries them as they stood, so a node you deleted returns with its broker password and logs in. That is tested against a real Mosquitto that refuses anonymous clients. Delete the subscriber, deploy, roll back, and it logs in again and messages flow. CI runs that broker on every pull request.
@@ -434,7 +434,7 @@ already removed is a 404. A record whose credentials can't be decrypted with the
 
 ### In the editor
 
-**Deploy doesn't deploy.** It opens a review. The review shows the engine's diff against what's running, drawn on the canvas and listed in words. It has a box for the note. Green is added, amber is changed and blue is only moved. Red ghosts sit where removed nodes and wires used to be. A tab with anything changed on it gets a dot. The
+**Deploy opens a review instead of deploying.** The review shows the engine's diff against what's running, drawn on the canvas and listed in words, with a box for the note. Green is added, amber is changed and blue is only moved. Red ghosts sit where removed nodes and wires used to be. A tab with anything changed on it gets a dot. The
 second Deploy button is the one that deploys, and the note goes in the log. Edit anything while the review is open and it closes. A review of something you've since changed misstates what you're about to push.
 
 **The history panel** lists every deployment with who, when and the note.
@@ -468,7 +468,7 @@ property. A subflow can't be placed inside itself or inside one that holds it. O
 next deploy find out.
 
 **Selection to subflow.** Select nodes and press *Selection to subflow*. They
-move into a subflow of their own and an instance takes their place. Every wire that crossed the edge of the selection becomes a port, so the flow does what it did. The one way in is the subflow's input. Each output that went somewhere else is an output of the subflow. A subflow has one input. If the selection is wired into two different nodes, Flow says so and changes nothing, because feeding both from both would be a different flow. Select a
+move into a subflow of their own and an instance takes their place. Every wire that crossed the edge of the selection becomes a port, so the flow does what it did. The one way in is the subflow's single input, and each output that went somewhere else is a subflow output. If the selection is wired into two different nodes, Flow says so and changes nothing, because feeding both from both would be a different flow. Select a
 group and it comes along with everything in it. A configuration node that belongs to the flow and that only the selection uses goes into the subflow with it. Whatever it points at goes too. One that something left behind also uses goes global instead. The two ends keep sharing the one connection, so the box never sees a second broker connection. Environment variables the moved nodes read (typed as env, as `${NAME}`
 or `$(NAME)` in a string, or `env.get`) and that the flow declares become properties of the subflow. They forward to the flow, so the value still comes from where it did, and the instance can override it. Ctrl+Z undoes the lot.
 
