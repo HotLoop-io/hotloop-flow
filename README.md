@@ -1298,7 +1298,7 @@ there is, and we'd rather tell you than leave it out.
 `hotloop-flow-opcua` server. Security mode None, Sign or SignAndEncrypt with the
 Basic256Sha256 or Aes128_Sha256_RsaOaep policy, anonymous or a username and
 password. A client certificate comes from a `tls-config`, which needs an application URI in the subject alternative name. Without one the node makes a throwaway certificate each time the flow starts and logs a warning, because the server then has to be told to trust a new one every time. If you set a
-server thumbprint the node refuses any other certificate. Without a pinned certificate it accepts whatever the server shows. That encrypts the conversation but does not prove who you're talking to. Pin it.
+server thumbprint the node refuses any other certificate. Without a pinned certificate it accepts whatever the server shows. That encrypts the conversation without proving who you're talking to, so pin it.
 
 **Sparkplug B** is `sparkplug out`, `sparkplug in` and `sparkplug command` on a `hotloop-flow-sparkplug` connection. The connection is either an edge node or a host application, because each has a will message and an MQTT connection has one. As an edge node, the connection is born when it connects. It publishes each `sparkplug out` node as the edge node's own metrics or as one device's. If it's cut off it dies with its will, and the next birth carries a new bdSeq so a host can tell the sessions apart. It says NDEATH before a clean disconnect and answers a rebirth request. Every metric has to be declared on the node, because a birth
 lists everything before any data is sent. `sparkplug in` on an edge node is how a
