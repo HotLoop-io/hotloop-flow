@@ -246,8 +246,8 @@ keep moving.
 
 When a wire fans out, every node on the other end gets its own copy of the
 message. Two branches that each think they own it cannot corrupt each other.
-The order you wired the branches in never changes how a sibling behaves. The bug
-that reproduces only on Tuesdays does not exist here.
+The order you wired the branches in never changes how a sibling behaves, so
+order-dependent bugs cannot happen here.
 
 Copying a small message (a reading and a topic) takes 411 to 453 ns and 680
 bytes. A five-node chain moves a message every 1.14 to 1.40 µs, copies
