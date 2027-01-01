@@ -799,7 +799,7 @@ It follows the message where it actually goes:
 - **Through a split.** One reading becomes three. All three are on the trace, each its own hop at every node after the split.
 - **Through a join.** The hop after a join has every message the join took in as a parent, and not just the one that arrived last. The three
   branches that fed it are all lit.
-- **Through a subflow.** The nodes inside run as copies with ids of their own. The hops are written down under those ids. The canvas lights the subflow
+- **Through a subflow.** The nodes inside run as copies with ids of their own, so the hops are written down under those ids. The canvas lights the subflow
   instance, because that's the node on the tab you're looking at.
 - **Into a Catch.** The node that failed has the error on its hop. The Catch that got it is the next hop, marked as reached by an error.
 
@@ -832,7 +832,7 @@ thousand messages:
 | Default limits | **4.0 MiB** | 195,199 |
 
 It's the same number at all ten checkpoints. The tracer held 808,448 bytes in 256 traces from the first checkpoint to the last. It forgot 999,744 of the million as it went, and it never went near its 16 MiB. Tracing every message does cost: it took
-this chain from 192k a second to 116k. That's why the default limit exists. At 1,000 traces a second the cost is lost in the noise. Below that, a trace is about 3 KB. If you want every message anyway, set `perSecond: 0` and
+this chain from 192k a second to 116k. That's why the default limit exists. At 1,000 traces a second the cost is lost in the noise, while below that a trace is about 3 KB. If you want every message anyway, set `perSecond: 0` and
 read the first row of that table before you decide. Reproduce it with:
 
 ```bash
