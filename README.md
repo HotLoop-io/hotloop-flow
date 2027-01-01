@@ -1866,8 +1866,7 @@ counted and shows up as a drop instead of vanishing.
 ## Metrics
 
 Prometheus at `/metrics`, per node, with `node` and `type` labels on everything
-per-node. No exporter sidecar, because an edge box does not have room for one and
-you should not need a second container to find out that your inbox is full.
+per-node. Flow needs no exporter sidecar. An edge box has no room for one, and you never need a second container to find out that your inbox is full.
 
 | Metric | Type | What it tells you |
 |---|---|---|
@@ -1911,9 +1910,7 @@ you should not need a second container to find out that your inbox is full.
 | `hotloop_flow_otlp_spans_failed_total` | counter | Spans the collector didn't take after a retry. Above zero means it isn't getting them. |
 
 The one to alert on is `hotloop_flow_node_queue_high_water` against
-`hotloop_flow_node_queue_capacity`. High water is the early warning that a flow is
-approaching its ceiling, which arrives before anything is dropped and long before
-anyone is awake. That alert is the whole reason we built the bounded inbox. You
+`hotloop_flow_node_queue_capacity`. High water is the early warning that a flow is approaching its ceiling. It arrives before anything is dropped, and long before anyone is awake. That alert is the whole reason we built the bounded inbox. You
 can't report how close you are to a limit that doesn't exist, so the limit had to
 exist first.
 
