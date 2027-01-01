@@ -1618,9 +1618,7 @@ A target is armed the first time a flow writes to it, so every flow that wrote b
 
 ## Configuration
 
-Declarative YAML with environment overrides. You can validate it, diff it,
-template it out of a ConfigMap and reason about it without running it, which is
-everything a config file should let you do and nothing more. Every field below is
+Declarative YAML with environment overrides. You can validate it, diff it, template it out of a ConfigMap and reason about it without running it. That is everything a config file should let you do. Every field below is
 optional and shown at its default.
 
 ```yaml
@@ -1737,16 +1735,11 @@ trace:                      # where every message went, kept in memory, bounded
     interval: 2s            # the longest a finished hop waits to be sent
 ```
 
-A typo in that file is a startup failure rather than a setting that silently does
-nothing, because unknown fields are rejected. An operator who misspells
-`credentialSecret` should find out immediately, not six months later when they
-notice the credential file is plaintext.
+A typo in that file is a startup failure, because unknown fields are rejected, and a setting never silently does nothing. An operator who misspells `credentialSecret` finds out immediately, and not six months later when they notice the credential file is plaintext.
 
 ### Environment overrides
 
-Environment beats the file, which is the only workable split on Kubernetes: a
-Helm chart puts the boring settings in a ConfigMap and injects the secrets from a
-Secret.
+Environment beats the file, which is the workable split on Kubernetes. A Helm chart puts the routine settings in a ConfigMap and injects the secrets from a Secret.
 
 | Variable | Sets |
 |---|---|
@@ -1780,13 +1773,9 @@ Secret.
 
 The on/off variables accept only `1`, `true`, `yes` and `on`, in any case.
 Anything else is off, so `HOTLOOP_FLOW_ALLOW_PLAINTEXT_CREDENTIALS=0` means no,
-not "it's set, so yes". A safety switch that flips on because somebody typed
-`=false` is exactly the kind of thing that ends up in an incident report.
+not "it's set, so yes". A safety switch that flips on because somebody typed `=false` is the kind of thing that ends up in an incident report.
 
-Anything not in that table is file-only, and that is deliberate: session TTL,
-backup generations, request size limits, and the server timeouts are decisions
-somebody should be reviewing in a ConfigMap, not typing into a shell at 3 AM
-while a line is down.
+Anything not in that table is file-only. Session TTL, backup generations, request size limits and the server timeouts are decisions somebody reviews in a ConfigMap, and not ones to type into a shell at 3 AM while a line is down.
 
 ---
 
