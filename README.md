@@ -1434,10 +1434,9 @@ auth:
       rateLimit: {calls: 60, per: 1m}   # optional; no rateLimit, no limit
 ```
 
-The call runs with that identity's rights. Every caller needs `mcp.call` (or
-`mcp.*`, or `*`). Put another permission in a tool's "Extra permission" box, say `mcp.line3`. A caller then needs that one too, and doesn't see the tool in the list without it. Two agents can share a Flow and see different tools.
+The call runs with that identity's rights, so every caller needs `mcp.call` (or `mcp.*`, or `*`). Put another permission in a tool's "Extra permission" box, say `mcp.line3`. A caller then needs that one too, and doesn't see the tool in the list without it. Two agents can share a Flow and see different tools.
 
-**A token can be held to a number of calls.** `rateLimit` on an API token in `auth.tokens` is `calls` in a window, `per`. The window is one minute if you leave it out. The window starts with the token's first call. A call over the number is refused until the window ends, and then the count starts again. A call that is refused never reaches the flow. It is answered as a tool error that says how many seconds to wait, so an agent in a loop is told to slow down in words it reads. The specification names no error for this, so Flow uses the tool error it already defines for a call that can't be done. A token with no `rateLimit` is never
+**A token can be held to a set number of calls.** `rateLimit` on an API token in `auth.tokens` is `calls` in a window, `per`, and the window is one minute if you leave it out. The window starts with the token's first call. A call over the number is refused until the window ends, and then the count starts again. A call that is refused never reaches the flow. It is answered as a tool error that says how many seconds to wait, so an agent in a loop is told to slow down in words it reads. The specification names no error for this, so Flow uses the tool error it already defines for a call that can't be done. A token with no `rateLimit` is never
 throttled, and a session token isn't limited either, because it is a person's.
 Each token counts on its own, and the count lives in memory, so a restart
 starts it over. A refusal is an `mcp.refused` row with the reason `rate limit exceeded`, so a flood shows in the audit log too.
@@ -1459,7 +1458,7 @@ A flow test puts the message a call would have made where the `mcp tool` node si
 
 ### Flow's own tools
 
-An agent needs to see and change the flows too, so Flow serves 45 tools of its own at the same `/mcp`, beside the flows' tools. They read and they write. Seven are about the flows, in the table below. The rest are the admin API's other routes. They cover the settings, the palette, the audit log, deployment detail and diffs, the export, the flow tests, the message traces, the runtime's numbers and a second-factor reset. They also cover the diagrams and instruments: list and read a diagram, run and stop it, drive its debugger, set a control on its panel, and switch an instrument's writes. `docs/MCP.md`
+An agent needs to see and change the flows too, so Flow serves 45 tools of its own at the same `/mcp`, beside the flows' tools. They read and they write. Seven are about the flows, in the table below, while the rest are the admin API's other routes. They cover the settings, the palette, the audit log, deployment detail and diffs, the export, the flow tests, the message traces, the runtime's numbers and a second-factor reset. They also cover the diagrams and instruments: list and read a diagram, run and stop it, drive its debugger, set a control on its panel, and switch an instrument's writes. `docs/MCP.md`
 has every tool, its route and its permission, and the few routes that are not
 tools and why.
 
@@ -1483,7 +1482,7 @@ An `mcp client` node calls a tool when a message arrives, on a `hotloop-flow-mcp
 either can come from the message. `msg.payload` is the tool's structured answer when it has one, the text when everything it said was text, and the content as it came when it was anything else. `msg.mcp` has the server, the tool and the whole answer. The other operation, "List the tools", puts every tool the
 server has in `msg.payload` with its description and input schema.
 
-A tool that reports an error raises one with the server's words, so a Catch node sees what the model would have seen. **A call is never sent twice.** A tool can move equipment, and a dropped connection doesn't say whether the server ran it. The error says the connection failed, and the next message connects again. The token goes to the address you gave and nowhere else. A redirect isn't followed, and an error never repeats the token. The connection trusts the system's
+A tool that reports an error raises one with the server's words, so a Catch node sees what the model would have seen. **A call is never sent twice.** A tool can move equipment, and a dropped connection doesn't say whether the server ran it. The error says the connection failed, and the next message connects again. The token goes to the address you gave and nowhere else, so a redirect isn't followed and an error never repeats the token. The connection trusts the system's
 certificate roots and nothing else.
 
 For HotLoop it is the address of its `/mcp` and the `mcp-token` from its release Secret. Every tool in HotLoop's MCP docs is there:
