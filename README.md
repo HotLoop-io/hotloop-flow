@@ -29,8 +29,8 @@ Here is what that buys you on a bad night:
 
 - **Every queue has a ceiling, and Flow counts every message that doesn't fit.**
   A fast sensor in front of a slow historian backs up, blocks or drops by the
-  policy you picked. You see it on a graph before it turns into an OOM kill
-  with nothing in the log.
+  policy you picked. Every node's queue length, high-water mark and drop count
+  show on a graph, so you see it coming.
 - **When the historian goes down for an hour, your readings wait on disk.** Mark a wire
   durable and, when the node behind it stops taking messages, they go to disk in
   order. They are still there after a `kill -9`. While the node is healthy, nothing is
@@ -201,8 +201,11 @@ caveats are in [docs/bench/](docs/bench/).
 
 The signature failure of a flow engine on an edge box is a pod that inflates
 until Kubernetes kills it. The log it leaves explains nothing to whoever is holding the pager. So Flow
-puts a ceiling on every place a message or a byte can pile up. You see the
-pressure on a graph long before the kill. Every ceiling is a written,
+puts a ceiling on every place a message or a byte can pile up. Each node's
+queue length, high-water mark, blocked sends and drops are metrics you can graph
+and alert on. Flow also sets its Go memory limit to 85 percent of the
+container's limit. The collector then works harder as the heap nears it. Every
+ceiling is a written,
 documented decision in [docs/compatibility.md](docs/compatibility.md), so no cap
 is ever a surprise.
 
@@ -2098,8 +2101,8 @@ pivot with.
 Open <http://localhost:1880> and build the flow in the editor, or drop a
 `flows.json` into the data directory and restart. The editor is Astro with Svelte
 islands over a canvas of plain TypeScript and native SVG. It is built to static
-files inside the binary. Minified, the JS is 190.7 kB and the CSS is 30.1 kB, which
-gzip to 62.5 kB and 6.8 kB. Both sizes are read from `web/dist/_astro`
+files inside the binary. Gzipped, the JS is 62.5 kB and the CSS is 6.8 kB, down from
+190.7 kB and 30.1 kB minified. Both sizes are read from `web/dist/_astro`
 after `npm run build`. Everything it
 needs ships in the binary, so it works on a box with no internet.
 
