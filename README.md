@@ -1866,7 +1866,7 @@ counted and shows up as a drop instead of vanishing.
 ## Metrics
 
 Prometheus at `/metrics`, per node, with `node` and `type` labels on everything
-per-node. Flow needs no exporter sidecar. An edge box has no room for one, and you never need a second container to find out that your inbox is full.
+per-node. Flow needs no exporter sidecar. An edge box has no room for one. You never need a second container to find out that your inbox is full.
 
 | Metric | Type | What it tells you |
 |---|---|---|
