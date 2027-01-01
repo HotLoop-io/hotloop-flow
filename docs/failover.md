@@ -23,7 +23,7 @@ The writes that ask are the ones that can command equipment. They are `modbus wr
 - **A write that takes longer than `writeMargin`** can outlive the lease. Keep the protocol timeouts of the nodes that write under it. A write already in flight when a process is frozen has already passed its check and can still arrive.
 - **At least once.** A PLC that took a write whose acknowledgment was lost sees the new writer send it again. That is safe for a setpoint and not for a pulse or an increment, so write setpoints, not deltas.
 - **Queues stay local.** Durable wires and context are on each install's own disk. What was queued on a writer that died is not on the standby.
-- **The database is a dependency.** A writer that cannot reach it cannot renew. It stops writing when its lease runs short. Put the lease on a database that is at least as available as the equipment it protects.
+- **The database is a dependency.** A writer that cannot reach it cannot renew, so it stops writing when its lease runs short. Put the lease on a database that is at least as available as the equipment it protects.
 
 ## Setting it up
 
