@@ -1287,7 +1287,7 @@ registers, so two float32 is four registers on the wire. Addresses are zero base
 gos7 is a Go implementation of the protocol with none of Snap7's C library in it, so Flow stays one static binary with no LGPL library linked in. You write the address the way Siemens does, such as `DB1.DBX0.0`, `DB1.DBW4`, `M10.2`, `MW20`, `I0.0` or `QB4`. `E` and `A` work for the German spellings. The size letter has to agree with the data type. `DB1.DBW0` read as a float32 is refused before it goes anywhere, with the address you meant. A quantity of 3 on a
 bit is three bits on from the one you named. A string is an S7 STRING. The write reads its maximum length first and refuses text that won't fit, so it never writes past the end. A bit is written with the protocol's own bit write. That changes the one bit and leaves the other seven in the byte alone. An S7-1200 or S7-1500 answers all of it once PUT/GET is permitted and the data block's Optimized block access is off. The errors say so, because that is the step everybody needs.
 
-**EtherNet/IP** is ``ethernetip read` and `ethernetip write` on a `hotloop-flow-ethernetip` controller. They give tag access on ControlLogix, CompactLogix and Micro800. You name the tag the way Logix spells it, with members (`Pump1.Speed`), array elements (`Samples[4]`) and bits (`Status.3`). You also give the data type it holds. A quantity above 1 moves that many array elements from the one
+**EtherNet/IP** is `ethernetip read` and `ethernetip write` on a `hotloop-flow-ethernetip` controller. They give tag access on ControlLogix, CompactLogix and Micro800. You name the tag the way Logix spells it, with members (`Pump1.Speed`), array elements (`Samples[4]`) and bits (`Status.3`). You also give the data type it holds. A quantity above 1 moves that many array elements from the one
 named. A tag read as the wrong type is refused and the error says to use the
 tag's own. The path to the CPU is `1,0` unless you change it, and empty for a
 controller you reach directly. PLC-5, SLC and MicroLogix speak PCCC and not CIP
@@ -1376,7 +1376,7 @@ nothing from either is linked into Flow (libplctag is MPL-2.0 or LGPL). CI start
 all four and fails if a test skips instead of running.
 
 Neither the S7 nor the EtherNet/IP nodes have met a Siemens or Rockwell box yet.
-The python-snap7 server overwrites the whole byte on a bit write, unlike a CPU. The bit write is therefore checked on the wire, request by request, not by reading the byte back. ``ab_server` matches tag names with their case and Logix doesn't. gologix sends them lower case, so the simulator's tags are lower case.
+The python-snap7 server overwrites the whole byte on a bit write, unlike a CPU. The bit write is therefore checked on the wire, request by request, not by reading the byte back. `ab_server` matches tag names with their case and Logix doesn't. gologix sends them lower case, so the simulator's tags are lower case.
 
 **Aes256_Sha256_RsaPss isn't in the OPC UA dropdown, and the fault is in
 gopcua.** v0.9.1 pads RSA-OAEP-SHA256 with 130 bytes where the number is 66
