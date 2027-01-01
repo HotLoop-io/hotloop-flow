@@ -1300,7 +1300,7 @@ Basic256Sha256 or Aes128_Sha256_RsaOaep policy, anonymous or a username and
 password. A client certificate comes from a `tls-config`, which needs an application URI in the subject alternative name. Without one the node makes a throwaway certificate each time the flow starts and logs a warning, because the server then has to be told to trust a new one every time. If you set a
 server thumbprint the node refuses any other certificate. Without a pinned certificate it accepts whatever the server shows. That encrypts the conversation but does not prove who you're talking to. Pin it.
 
-****Sparkplug B** is `sparkplug out`, `sparkplug in` and `sparkplug command` on a `hotloop-flow-sparkplug` connection. The connection is either an edge node or a host application, because each has a will message and an MQTT connection has one. As an edge node, the connection is born when it connects. It publishes each `sparkplug out` node as the edge node's own metrics or as one device's. If it's cut off it dies with its will, and the next birth carries a new bdSeq so a host can tell the sessions apart. It says NDEATH before a clean disconnect and answers a rebirth request. Every metric has to be declared on the node, because a birth
+**Sparkplug B** is `sparkplug out`, `sparkplug in` and `sparkplug command` on a `hotloop-flow-sparkplug` connection. The connection is either an edge node or a host application, because each has a will message and an MQTT connection has one. As an edge node, the connection is born when it connects. It publishes each `sparkplug out` node as the edge node's own metrics or as one device's. If it's cut off it dies with its will, and the next birth carries a new bdSeq so a host can tell the sessions apart. It says NDEATH before a clean disconnect and answers a rebirth request. Every metric has to be declared on the node, because a birth
 lists everything before any data is sent. `sparkplug in` on an edge node is how a
 flow acts on a command. As a host application it publishes STATE the way the spec asks, with the will, the retain flag and the timestamp that has to match. Then it follows every edge node it can see. It takes names, aliases and datatypes from the births and checks sequence numbers. A death marks what the birth listed as stale. It sends a rebirth request when a gap isn't filled inside the reorder timeout, or when data shows up from a node it never saw born. `sparkplug
 command` sends an NCMD or a DCMD, typed from the birth and by alias when the
@@ -1319,32 +1319,32 @@ bytes read back the other way. Not done: a metric's metadata (files and multi-pa
 bytes), a host application that talks to more than one broker, and MQTT 5. It
 hasn't met Ignition's MQTT Engine.
 
-****When the device goes quiet.** A plant floor does this all day, so the tests run against the real simulators with a line in between. That line either swallows the traffic, like a hung PLC, or slams the door, like a switched-off one. A
+**When the device goes quiet.** A plant floor does this all day, so the tests run against the real simulators with a line in between. That line either swallows the traffic, like a hung PLC, or slams the door, like a switched-off one. A
 read or write that gets no answer fails inside the timeout, says so in words
 (`no answer from 10.20.1.15:502 within 3s. The device is silent. Check that it
 is powered...`), drops the connection and opens a fresh one on the next message.
 An OPC UA subscription notices on its own and turns its badge red. It raises one error for a Catch node per outage, not one per retry. It waits 1 second and then longer, up to 30, and picks the subscription back up when the server returns. No
 redeploy. Errors name the thing to change. You get the Modbus exception code and what it usually means, and the OPC UA status code and which setting it points at. You also get the S7 refusal that means PUT/GET is off, and a refused connection told apart from a silent one. An OPC UA server that takes the connection and never answers endpoint discovery costs only the node that asked its timeout. The other nodes on that server, and a flow that is being stopped, don't queue behind it.
 
-****HotLoop** is `hotloop in`, `hotloop state`, `hotloop script` and `hotloop recipe` on a `hotloop-flow-hotloop` connection. The connection is a URL and an account.
+**HotLoop** is `hotloop in`, `hotloop state`, `hotloop script` and `hotloop recipe` on a `hotloop-flow-hotloop` connection. The connection is a URL and an account.
 Flow runs next to HotLoop and calls its HTTP API from the outside. A flow that never picks a HotLoop never makes a call. The connection signs in with `POST /api/auth/login` and sends the bearer token HotLoop hands back. It signs in again when HotLoop says the session is gone. An operator account
 is enough for all four nodes and for the gated write below. Leave the username
 empty only for a HotLoop that runs with no login at all.
 
-``hotloop in` follows HotLoop's live feed (`GET /api/stream`) and sends a message for each entity that changes state. `msg.topic` is the entity id and `msg.payload` is the new state. `msg.hotloop` holds the entity id, the state it had before, its attributes, its quality and its timestamps. It follows the entity ids and
+`hotloop in` follows HotLoop's live feed (`GET /api/stream`) and sends a message for each entity that changes state. `msg.topic` is the entity id and `msg.payload` is the new state. `msg.hotloop` holds the entity id, the state it had before, its attributes, its quality and its timestamps. It follows the entity ids and
 patterns you list (`sensor.tank_*`, or `*`). The picture HotLoop sends when the node connects isn't a change, so it stays unsent unless you turn on "Send the current state when it connects". An attribute that moved without the state
 changing isn't a change either. If the link drops, the badge goes red and one error reaches a Catch node for the outage, not one per retry. The wait grows from 1 second to 30. When the link is back, an entity that changed in the meantime is sent, and one that didn't is not. HotLoop sends every state as text, so "Numbers as numbers" turns `12.5` into a number. It leaves `on` and `unknown` alone.
 
-``hotloop state` reads one entity when a message arrives (`GET /api/states/{entity_id}`). It sends the message on with the same fields.
+`hotloop state` reads one entity when a message arrives (`GET /api/states/{entity_id}`). It sends the message on with the same fields.
 An entity that doesn't exist, or is disabled, raises an error with HotLoop's own
 words, which say which.
 
-``hotloop script` runs a script (`POST /api/scripts/{id}/run`) with the fields you give it. `hotloop recipe` applies a recipe (`POST /api/recipes/{id}/apply`) with its parameters, plus an older version when you pick one on purpose. Both are HotLoop's own. It checks every field and parameter and never moves a value to fit, runs every write through its write gate, and keeps the record. Flow sends the reason `flow:<node id>`, with your own words after it if the node has a reason. HotLoop records that beside the run or the application, in its write audit and in its logbook, under the account Flow signed in as. A script waits for its run to end unless you turn that off. The message goes on with the run, trace included, when the run succeeded. A
+`hotloop script` runs a script (`POST /api/scripts/{id}/run`) with the fields you give it. `hotloop recipe` applies a recipe (`POST /api/recipes/{id}/apply`) with its parameters, plus an older version when you pick one on purpose. Both are HotLoop's own. It checks every field and parameter and never moves a value to fit, runs every write through its write gate, and keeps the record. Flow sends the reason `flow:<node id>`, with your own words after it if the node has a reason. HotLoop records that beside the run or the application, in its write audit and in its logbook, under the account Flow signed in as. A script waits for its run to end unless you turn that off. The message goes on with the run, trace included, when the run succeeded. A
 recipe goes on only when every target was written, with each value's
 `verification`. Anything else arrives at a Catch node with HotLoop's reason and its status. Examples are a script that is busy, a field out of range, a run that failed at step 2, and a recipe refused whole because one target isn't armed. A recipe that stopped halfway says how many targets were written. Nothing that was
 written is undone, because that is HotLoop's rule too.
 
-****Writes change equipment, and HotLoop adds the ceremony.****
+**Writes change equipment, and HotLoop adds the ceremony.**
 Flow has no confirmation pattern for equipment to follow. The guards that exist bound what a node can reach (`discovery.allowedCIDRs` for `scan`, the file and secret scopes). Nothing asks "are you sure" before a message does something. So the write nodes don't
 either. Someone placed a write node on a canvas on purpose and put it through the same deploy record as everything else. The message arriving at its output means the device acknowledged it.
 
