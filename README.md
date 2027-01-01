@@ -2095,8 +2095,8 @@ hash-password -password 'something-long'`. The image is distroless and runs as
 nonroot with no shell in it. There is nothing to `exec` into and nothing to
 pivot with.
 
-Then open <http://localhost:1880>. Drop a `flows.json` into the data directory
-and restart, or build the flow in the editor. The editor is Astro with Svelte
+Open <http://localhost:1880> and build the flow in the editor, or drop a
+`flows.json` into the data directory and restart. The editor is Astro with Svelte
 islands over a canvas of plain TypeScript and native SVG. It is built to static
 files inside the binary. Minified, the JS is 190.7 kB and the CSS is 30.1 kB, and
 gzipped they are 62.5 kB and 6.8 kB. Both sizes are read from `web/dist/_astro`
@@ -2480,7 +2480,7 @@ capability dropped, and the chart's three network modes (`cluster`, `host`, and
 
 ## When it refuses to start
 
-Beyond plain config errors such as a YAML typo or an out-of-range port, Flow
+Beyond plain config errors such as a YAML typo or a bad port, Flow
 refuses to start for five reasons. Every refusal protects the plant on purpose.
 Each one prints the fix instead of a stack trace. Whoever is staring at a
 CrashLoopBackOff reads the answer in the log.
