@@ -957,41 +957,24 @@ reads a corrupt one, it falls back to a backup and says so out loud.
 | Config | hotloop-flow-ntfy, hotloop-flow-gotify, hotloop-flow-discord-bot, hotloop-flow-kafka, mqtt-broker, websocket-listener, websocket-client, influxdb, postgres, modbus, s7, ethernetip, opcua, sparkplug, hotloop, mcp-server, modbus-client, postgreSQLConfig |
 | FlowLab | constant, math, compare, logic, wait, bundle, field, build array, while loop, for loop, body in, body out, serial port, serial read, serial write, parse reading, stable value, log to text file, log to TDMS file, statistics, integral, derivative, filter, read DAQ task, mqtt out, postgres out, control, indicator, chart |
 
-The FlowLab row is a different kind of node. It runs on a tab that is a diagram, where
-a node runs once when every input has a value, and never takes a message. What
+The FlowLab row is a different kind of node. It runs on a tab that is a diagram, where a node runs once when every input has a value. It never takes a message. What
 FlowLab is, and how its loops, error wire, panel and debugger work, is
-[docs/diagrams.md](docs/diagrams.md). One flow file, and so one set of diagrams, can be pushed to every Flow install a tenant runs in EmberNet, each checked and a failed one put back: [docs/stations.md](docs/stations.md). Two installs can share the job of one, with a lease and a fence on every write to equipment so only one writes: [docs/failover.md](docs/failover.md).
+[docs/diagrams.md](docs/diagrams.md). One flow file, and so one set of diagrams, can be pushed to every Flow install a tenant runs in EmberNet. Each is checked and a failed one is put back: [docs/stations.md](docs/stations.md). Two installs can share the job of one, with a lease and a fence on every write to equipment, so only one writes: [docs/failover.md](docs/failover.md).
 
 ### Telling people, and Kafka
 
-Five nodes send what a message carries somewhere and pass the message on: **ntfy out**,
-**gotify out**, **discord out** (a webhook), **discord bot out** and **kafka out**. They
-take the same settings HotLoop core sends its alarms and events with, so a plant that
-already has an ntfy topic, a Gotify application, a Discord webhook or a Kafka cluster
-points Flow at the same ones.
+Five nodes send what a message carries somewhere and pass the message on. They are **ntfy out**, **gotify out**, **discord out** (a webhook), **discord bot out** and **kafka out**. They take the same settings HotLoop core sends its alarms and events with. A plant that already has an ntfy topic, a Gotify application, a Discord webhook or a Kafka cluster points Flow at the same ones.
 
-- **ntfy.** A server config node (address, then an access token or a username and password,
-  or neither for a server that lets anyone publish), and per node a topic, a title, a
-  priority (min to max, or `msg.priority`), tags and a click address. An empty topic or title
-  takes `msg.topic` or `msg.title`. On a public server the topic is the only secret there
-  is, so it is kept out of every error and status.
-- **Gotify.** A server config node with the application's token, and per node a title
-  and a priority from 0 to 10.
-- **Discord webhook.** The webhook URL is the whole credential, on the node, and is never
-  shown in a status, a log or an error, not even in a network error that names the address.
-  A title or a color makes the message an embed. Content is cut at 2,000 characters and an
-  embed's description at 4,096, counted the way Discord counts them, and nothing in a
-  message can ping anyone.
+- **ntfy.** A server config node holds the address, then an access token or a username and password, or neither for a server that lets anyone publish. Each node adds a topic, a title, a priority (min to max, or `msg.priority`), tags and a click address. An empty topic or title
+  takes `msg.topic` or `msg.title`. On a public server the topic is the only secret there is, so Flow keeps it out of every error and status.
+- **Gotify.** A server config node holds the application's token. Each node adds a title and a priority from 0 to 10.
+- **Discord webhook.** The webhook URL is the whole credential, on the node. It is never shown in a status, a log or an error, not even in a network error that names the address.
+  A title or a color makes the message an embed. Content is cut at 2,000 characters and an embed's description at 4,096, counted the way Discord counts them. Nothing in a message can ping anyone.
 - **Discord bot.** A bot config node with its token, and per node a channel ID (or `msg.channel`).
   It posts as the bot and needs the bot to be in the channel with permission to send.
-- **Kafka out.** A cluster config node (brokers, SASL PLAIN or SCRAM-SHA-256 or SCRAM-SHA-512,
-  TLS), and per node a topic and an optional key. The value is `msg.payload`, as text, or as
-  JSON when it is not text, and the message is passed on once the cluster has acknowledged it
-  from every in-sync replica. It uses franz-go, the client core's Kafka output uses.
+- **Kafka out.** A cluster config node holds the brokers, SASL PLAIN or SCRAM-SHA-256 or SCRAM-SHA-512, and TLS. Each node adds a topic and an optional key. The value is `msg.payload`, as text, or as JSON when it is not text. The message is passed on once the cluster has acknowledged it from every in-sync replica. It uses franz-go, the client core's Kafka output uses.
 
-A server that refuses says why in the node's error, with none of what was sent in it. A rate
-limit is waited out once, as long as the server says up to a minute, and after that the
-message fails. There is no Slack and no Teams node, and no UADP node: HotLoop takes UADP in and
+A server that refuses says why in the node's error, with none of what was sent in it. A rate limit is waited out once, for as long as the server says up to a minute, and after that the message fails. There is no Slack and no Teams node, and no UADP node: HotLoop takes UADP in and
 Flow reads those values through the HotLoop nodes.
 
 Proven against a real ntfy 2.38.0, a real Gotify and a real Redpanda in the lab: the node
@@ -999,15 +982,9 @@ publishes and the server is asked what it holds. Discord was proven only against
 written from its documentation, because no test channel exists, so what a real Discord does
 with a bot or a webhook has not been seen.
 
-`scan` sweeps a CIDR range and identifies Modbus and EtherNet/IP endpoints, and
-`netinfo` reports the interfaces the runtime can actually see, which in macvlan
-mode is how a flow discovers its own address on the OT VLAN. Modbus TCP, S7,
-EtherNet/IP, OPC UA and Sparkplug B nodes can talk to what `scan` finds now, and
-they're the next section.
+`scan` sweeps a CIDR range and identifies Modbus and EtherNet/IP endpoints. `netinfo` reports the interfaces the runtime can actually see, which in macvlan mode is how a flow discovers its own address on the OT VLAN. Modbus TCP, S7, EtherNet/IP, OPC UA and Sparkplug B nodes can talk to what `scan` finds now, and they're in the next section.
 
-One Go descriptor per node type declares its properties, ports, defaults and
-help text, and the editor renders the dialog from it, so a node can't ship with
-a dialog that disagrees with its runtime.
+One Go descriptor per node type declares its properties, ports, defaults and help text. The editor renders the dialog from it, so a node can't ship with a dialog that disagrees with its runtime.
 
 ---
 
@@ -1259,14 +1236,9 @@ revision it is tested only with Flow's own. A handshake server that forgets a se
 ## Two sandboxes, and only one of them runs flows yet
 
 The Function node runs on goja (see [Security posture](#security-posture)). A call
-costs 11.6 to 13.7 µs. It is not a boundary against memory: a function that
-allocates in a loop grows the Go heap until the pod dies, and all goja can do
-about it is a wall-clock timeout.
+costs 11.6 to 13.7 µs. It is not a boundary against memory. A function that allocates in a loop grows the Go heap until the pod dies, and all goja can do about it is a wall-clock timeout.
 
-So there's a second sandbox: a WebAssembly host on
-[wazero](https://wazero.io/), in `internal/wasmhost`, where linear memory has a
-hard ceiling and a guest that allocates past it gets a trap while the host
-carries on unbothered. That costs 184 to 196 µs a call, fifteen to sixteen times
+So there's a second sandbox, a WebAssembly host on [wazero](https://wazero.io/), in `internal/wasmhost`. Its linear memory has a hard ceiling, and a guest that allocates past it gets a trap while the host carries on unbothered. That costs 184 to 196 µs a call, fifteen to sixteen times
 a goja call. Worth paying exactly when you're running code you don't fully trust,
 and not otherwise.
 
@@ -1275,18 +1247,10 @@ Both figures are `go test -run=XXX -bench='FunctionSimple|WasmCall' -benchmem
 as the cloning numbers above. The WASM benchmark needs the test guest built first,
 exactly as CI builds it.
 
-A flow runs a WASM guest through a plugin: a signed module with a descriptor the
-editor draws its dialog from, which gets no host access unless it asks and you
-say yes. Memory is capped per node, a message gets a timeout, and a guest that
-blows past either traps, lands at a Catch node with the reason, and takes nothing
-else down. All of it is in [docs/plugins.md](docs/plugins.md), including how
-you trust a publisher's key and what the refusals say. What it means for you:
-the thing Node-RED needs npm and a whole Node.js install for, Flow runs as a
-sandboxed file you can verify before it loads.
+A flow runs a WASM guest through a plugin. A plugin is a signed module with a descriptor the editor draws its dialog from, and it gets host access only when it asks and you say yes. Memory is capped per node and a message gets a timeout. A guest that blows past either traps and lands at a Catch node with the reason, and it takes nothing else down. All of it is in [docs/plugins.md](docs/plugins.md), including how
+you trust a publisher's key and what the refusals say. Node-RED needs npm and a whole Node.js install for this job. Flow runs it as a sandboxed file you can verify before it loads.
 
-A plugin can be written in Rust, TinyGo, Zig or AssemblyScript instead of
-JavaScript, so the signal processing an OT flow actually wants runs compiled,
-with a memory ceiling it can't argue with. There are two worked examples built in
+A plugin can be written in Rust, TinyGo, Zig or AssemblyScript instead of JavaScript. The signal processing an OT flow actually wants then runs compiled, with a memory ceiling it can't argue with. There are two worked examples built in
 CI, [one in Rust](examples/plugins/moving-average) and [one in
 TinyGo](examples/plugins/stamp).
 
@@ -1300,13 +1264,11 @@ author has to get right.
 | `hotloop_flow_alloc` | `(size i32) -> i32` | yes |
 | `hotloop_flow_free` | `(ptr i32, size i32)` | no |
 
-The `i64` result packs an offset in the high 32 bits and a length in the low 32,
-pointing at a JSON response in the guest's own memory. Everything crosses as
+The `i64` result packs an offset in the high 32 bits and a length in the low 32. It points at a JSON response in the guest's own memory. Everything crosses as
 JSON, so a guest in any language can produce it without a shared schema
 compiler.
 
-The limits are small on purpose. This runs on edge hardware next to the flows
-that actually matter, and a node that needs more should have to say so:
+The limits are small on purpose. This runs on edge hardware next to the flows that actually matter, so a node that needs more has to say so:
 
 | Limit | goja | WASM |
 |---|---|---|
@@ -1315,35 +1277,28 @@ that actually matter, and a node that needs more should have to say so:
 | Max output | 16 MiB | 8 MiB |
 
 Both runtimes are pure Go with no cgo. That's what keeps the build
-`CGO_ENABLED=0` and the image distroless, and the WASM host is in the binary. Pull in one cgo dependency and the static binary
-and the distroless image go with it, and CI fails the build to tell you so.
+`CGO_ENABLED=0` and the image distroless, and the WASM host is in the binary. Pull in one cgo dependency and the static binary and the distroless image go with it. CI fails the build to tell you so.
 
 ---
 
 ## Typed wires
 
-A message with the wrong shape is the failure we least want on a live line. A
-temperature that arrives as the string `"hot"`, a missing `id`, a number where a
-list was supposed to be: nothing crashes, the flow keeps going, and something
-downstream quietly does the wrong thing. Flow takes JSON Schema to that problem
+A message with the wrong shape is the failure we least want on a live line. A temperature that arrives as the string `"hot"`, a missing `id`, a number where a list was supposed to be: each of these leaves the flow running while something downstream quietly does the wrong thing. Flow takes JSON Schema to that problem
 in three steps.
 
 ### Schema on the `json` node
 
 Give the `json` node a schema in its settings and every value it handles is
-checked against it. A value that matches goes on. A value that doesn't goes to a
-Catch node, doesn't continue down the wire, and the error names every bad field:
+checked against it. A value that matches goes on. A value that doesn't goes to a Catch node and stops there. The error names every bad field:
 
 ```
 does not match the schema: payload.temp: got string, want number; payload.id: missing property "id"
 ```
 
-`msg.schemaError` carries the same thing as a list of `{path, keyword, message}`
-objects, for a Catch node that wants to route on it. Paths read the way a Change
+`msg.schemaError` carries the same thing as a list of `{path, keyword, message}` objects, for a Catch node that routes on it. Paths read the way a Change
 node writes them: `payload.sensors[2].temp`.
 
-If the node has no schema in its settings and a message carries `msg.schema`, the
-node validates against that instead, the way Node-RED's `json` node does. A
+If the node has no schema in its settings and a message carries `msg.schema`, the node validates against that instead, the way Node-RED's `json` node does. A
 message that passes has `msg.schema` removed. One that fails keeps it. The
 schema in the settings wins when both are there.
 
@@ -1351,8 +1306,7 @@ schema in the settings wins when both are there.
   `$schema`. Drafts 4, 6, 7 and 2019-09 are accepted.
 - An invalid schema in the settings fails the deploy with the validator's reason.
   An invalid `msg.schema` is an error on that message.
-- A schema is self-contained. A `$ref` to another URL or a file is refused, not
-  fetched, so an edge box with no route out behaves like any other.
+- A schema is self-contained. A `$ref` to another URL or a file is refused and never fetched, so an edge box with no route out behaves like any other.
 - `format` is checked for the formats the validator knows and ignored for the
   rest, the same as most validators.
 - A flow with no schema anywhere behaves exactly as it did before.
@@ -1364,10 +1318,7 @@ a schema uses the same package.
 
 ### Schemas on ports
 
-Any node can declare what it accepts and what each output port promises. Two
-optional keys on the node, both in the flow file, both ignored by every other
-tool that reads one, so a flow that carries them still round-trips byte for
-byte:
+Any node can declare what it accepts and what each output port promises. Two optional keys on the node live in the flow file. Every other tool that reads one ignores them, so a flow that carries them still round-trips byte for byte:
 
 ```json
 {"id":"sensor","type":"function","outputs":2,"wires":[["limit"],[]],
@@ -1379,57 +1330,31 @@ byte:
 
 `ew_inSchema` is what the node takes. `ew_outSchemas` is a list with one schema
 or `null` for each output port. A schema describes the whole message, so the
-payload is `properties.payload`. Keys that start with an underscore, `_msgid`
-and the runtime's other bookkeeping, are left out of what it sees, so a closed
-schema doesn't have to name them. They're JSON Schema like the `json` node's,
+payload is `properties.payload`. Keys that start with an underscore, `_msgid` and the runtime's other bookkeeping, are left out of what the schema sees. A closed schema doesn't have to name them. They're JSON Schema like the `json` node's,
 and the same package checks them.
 
-**A mismatch the editor can see is refused at deploy.** When both ends of a wire
-declare a schema and no message could satisfy both, the deploy is refused before
-a byte is written, the same as the test gate: a 422, nothing restarted, nothing
-saved, and a record in the audit trail as `deploy.refused` with the reason
-`typed wires`.
+**A mismatch the editor can see is refused at deploy.** When both ends of a wire declare a schema and no message could satisfy both, the deploy is refused before a byte is written, the same as the test gate. The answer is a 422, nothing is restarted or saved, and the audit trail records `deploy.refused` with the reason `typed wires`.
 
 ```
 the deploy was refused because of 1 typed wire problem, and the flows already running are untouched; junction "sensor" (sensor) output 1 -> "limit" (limit): payload.temp: the sender sends string and the receiver takes number
 ```
 
-It only refuses what it can prove. Different types on the same field, a value
-outside the other end's `enum` or range, a field the receiver requires that the
-sender's closed schema rules out, a field the sender always sends that the
-receiver's closed schema refuses. A sender that just doesn't mention a field the
-receiver requires is not refused, because the message might well carry it, and
-a schema that uses `$ref`, `allOf`, `anyOf`, `oneOf`, `not` or `if` isn't
-second-guessed in that part. A false refusal stops a deploy for nothing, and
+It only refuses what it can prove. The refused cases are different types on the same field, a value outside the other end's `enum` or range, a field the receiver requires that the sender's closed schema rules out, and a field the sender always sends that the receiver's closed schema refuses. A sender that just doesn't mention a field the receiver requires is not refused, because the message might well carry it. A schema that uses `$ref`, `allOf`, `anyOf`, `oneOf`, `not` or `if` isn't second-guessed in that part. A false refusal stops a deploy for nothing, and
 anything it can't prove is still caught at run time. A schema that doesn't
 compile, or an `ew_outSchemas` longer than the node has outputs, is refused the
 same way. Rollbacks aren't checked, for the reason they aren't gated by tests.
 
-**An Inject node's literals count as a type.** An Inject has no schema of its
-own, but what it sets for certain is as good as one. When an Inject is wired
-straight to a node with an `ew_inSchema`, the literal payload, and any other
-literal property it sets, is checked against that schema at deploy, and a
-literal the receiver can never take is refused the same way, with the same 422
-and the same `deploy.refused` in the audit trail:
+**An Inject node's literals count as a type.** An Inject has no schema of its own, and what it sets for certain is as good as one. When an Inject is wired straight to a node with an `ew_inSchema`, the literal payload, and any other literal property it sets, is checked against that schema at deploy. A literal the receiver can never take is refused the same way, with the same 422 and the same `deploy.refused` in the audit trail:
 
 ```
 inject "reading" (i1) output 1 -> "limit" (l1): payload: the inject sets "hot", which the receiver does not take: got string, want number
 ```
 
-Only a literal is checked: a string, a number, a boolean or JSON. A timestamp,
-an environment variable, flow or global context, another message property,
-JSONata, a buffer or a regular expression isn't known until the node fires, so it
-is skipped, never guessed. A required property the Inject doesn't set isn't a
-clash either, because a value that isn't static may set it. Only the wire from
-the Inject to the node is judged: a literal that goes through another node first
-is left to the run-time check. The editor draws the same clash on that wire.
+Only a literal is checked: a string, a number, a boolean or JSON. A timestamp, an environment variable, flow or global context, another message property, JSONata, a buffer or a regular expression isn't known until the node fires, so the check skips it and never guesses. A required property the Inject doesn't set isn't a
+clash either, because a value that isn't static may set it. Only the wire from the Inject to the node is judged. A literal that goes through another node first is left to the run-time check. The editor draws the same clash on that wire.
 
-**One it can't see goes to a Catch node and to a metric.** A message arriving at
-a node that breaks its `ew_inSchema` never reaches the node. A message leaving a
-port that breaks its schema is stopped at the sender and never delivered. Either
-way it's raised as an error from the node that held the schema, and the Catch
-node gets it with the path of every bad field in `msg.error.message` and as a
-list in `msg.error.violations`, `{path, keyword, message}` each:
+**A mismatch the editor can't see goes to a Catch node and to a metric.** A message arriving at a node that breaks its `ew_inSchema` never reaches the node. A message leaving a
+port that breaks its schema is stopped at the sender and never delivered. Either way it's raised as an error from the node that held the schema. The Catch node gets the path of every bad field in `msg.error.message` and as a list in `msg.error.violations`, `{path, keyword, message}` each:
 
 ```
 the message does not match the schema of output 1: payload.temp: got string, want number
@@ -1441,20 +1366,15 @@ flow with none behaves exactly as it did before.
 
 ### Types on the wires, in the editor
 
-A wire with a type at either end carries it. The editor writes the type on the
-wire, at the middle of the curve: the sender's, as a few characters
-(`payload {temp: number}`), and the whole story when you hover the wire.
+A wire with a type at either end carries it. The editor writes the type on the wire, at the middle of the curve. It shows the sender's type as a few characters (`payload {temp: number}`), and the whole story when you hover the wire.
 
 - **Both ends declare a type and they agree:** green outline, the sender's type.
 - **Only one end declares one:** dashed and muted, so you can see where a wire is
   still untyped.
-- **Both declare one and they can never agree:** the wire and its label go red and
-  say which field, `≠ payload.temp`, and the tooltip has the runtime's reason. The
+- **Both declare one and they can never agree:** the wire and its label go red and say which field, `≠ payload.temp`. The tooltip has the runtime's reason. The
   deploy would refuse it, and now you can see it before you press Deploy.
 
-The red isn't the editor guessing. It asks the runtime, `POST /flows/types`, which
-runs the same check the deploy refuses with, so the canvas and the deploy can't
-disagree. The editor only asks when something on the canvas has a schema, a
+The red isn't the editor guessing. It asks the runtime, `POST /flows/types`, which runs the same check the deploy refuses with. The canvas and the deploy therefore can't disagree. The editor only asks when something on the canvas has a schema, a
 little after the last edit. A flow with no schemas makes no call and draws
 nothing new.
 
