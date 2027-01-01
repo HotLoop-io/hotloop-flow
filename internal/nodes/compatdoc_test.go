@@ -61,10 +61,10 @@ func renderCompatibilityDoc() string {
 	b.WriteString("`Compatibility` field on the node's descriptor and regenerate:\n\n")
 	b.WriteString("```\nHOTLOOP_FLOW_UPDATE_DOCS=1 go test ./internal/nodes/\n```\n\n")
 
-	b.WriteString("A node that is partially compatible and silent about how is worse than one\n")
-	b.WriteString("that is obviously absent: the flow appears to work and quietly does the wrong\n")
-	b.WriteString("thing. Every entry below has to say what is missing, and a test fails the\n")
-	b.WriteString("build if one does not.\n\n")
+	b.WriteString("A partly compatible node that stays silent about what is missing is worse than\n")
+	b.WriteString("an absent one. The flow appears to work and quietly does the wrong thing.\n")
+	b.WriteString("Every entry below has to say what is missing, and a test fails the build if\n")
+	b.WriteString("one does not.\n\n")
 
 	b.WriteString("## What the levels mean\n\n")
 	b.WriteString("| Level | Meaning |\n|---|---|\n")
@@ -81,8 +81,8 @@ func renderCompatibilityDoc() string {
 	b.WriteString("named, and the rest of the flow starts.\n\n")
 
 	b.WriteString("## JSONata\n\n")
-	b.WriteString("Every property typed `jsonata` is evaluated, by gnata, a pure Go JSONata 2.x,\n")
-	b.WriteString("with Node-RED's own functions bound in: `$flowContext`, `$globalContext`, `$env`,\n")
+	b.WriteString("gnata, a pure Go JSONata 2.x, evaluates every property typed `jsonata`.\n")
+	b.WriteString("Node-RED's own functions are bound in: `$flowContext`, `$globalContext`, `$env`,\n")
 	b.WriteString("`$clone`, and the legacy form that names `msg`. Against the published jsonata-js\n")
 	b.WriteString("2.2.2 test suite it passes 1673 of 1686 cases. The 13 it misses are listed in\n")
 	b.WriteString("`internal/jsonata/suite_test.go`, and ten of those still raise an error, just\n")

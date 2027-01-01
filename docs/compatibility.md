@@ -7,10 +7,10 @@ Generated from the node registry. Do not edit by hand — change the
 HOTLOOP_FLOW_UPDATE_DOCS=1 go test ./internal/nodes/
 ```
 
-A node that is partially compatible and silent about how is worse than one
-that is obviously absent: the flow appears to work and quietly does the wrong
-thing. Every entry below has to say what is missing, and a test fails the
-build if one does not.
+A partly compatible node that stays silent about what is missing is worse than
+an absent one. The flow appears to work and quietly does the wrong thing.
+Every entry below has to say what is missing, and a test fails the build if
+one does not.
 
 ## What the levels mean
 
@@ -31,8 +31,8 @@ named, and the rest of the flow starts.
 
 ## JSONata
 
-Every property typed `jsonata` is evaluated, by gnata, a pure Go JSONata 2.x,
-with Node-RED's own functions bound in: `$flowContext`, `$globalContext`, `$env`,
+gnata, a pure Go JSONata 2.x, evaluates every property typed `jsonata`.
+Node-RED's own functions are bound in: `$flowContext`, `$globalContext`, `$env`,
 `$clone`, and the legacy form that names `msg`. Against the published jsonata-js
 2.2.2 test suite it passes 1673 of 1686 cases. The 13 it misses are listed in
 `internal/jsonata/suite_test.go`, and ten of those still raise an error, just
