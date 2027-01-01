@@ -1266,7 +1266,7 @@ a dialog that disagrees with its runtime.
 
 ## The plant floor
 
-``scan` could find a PLC, and now the palette can talk to it. Modbus TCP, S7, EtherNet/IP, OPC UA
+`scan` could find a PLC, and now the palette can talk to it. Modbus TCP, S7, EtherNet/IP, OPC UA
 and Sparkplug B are in now.
 Each one is a config node that holds the connection to the device, with action nodes that point at it. The shape matches the InfluxDB node, and the editor builds every dialog from the descriptor like everything else.
 
