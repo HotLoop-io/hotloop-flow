@@ -789,37 +789,21 @@ The proof is a test that points every one of those nodes at a TCP port, a UDP po
 
 ## Message trace
 
-A value goes wrong at 2 AM and the debug sidebar tells you the value. It does
-not tell you which of the nine nodes it went through changed it, how long the
-slow one sat on it, or what it looked like going in. You find that out by
-sprinkling Debug nodes through the flow, deploying, waiting for it to happen
-again, and taking them out.
+A value goes wrong at 2 AM and the debug sidebar tells you the value. It does not tell you which of the nine nodes it went through changed it. It does not tell you how long the slow one sat on it, or what it looked like going in. The old way is to sprinkle Debug nodes through the flow, deploy, wait for it to happen again, and take them out.
 
-So every message that enters the flow gets a trace. Every debug message in the
-sidebar has a **Trace** button, and one click lights the path that message took
-on the canvas: the nodes it went through, the wires it travelled, and
-everything it never touched dimmed. Each node on the path says how long it had
-the message (`8.3 µs`, or `8.3 µs ×3` when it handled three pieces of it), and
-the Trace panel beside it lists every hop in order with the message as that
-node was handed it. Click a row and you're at the node. A hop that failed is
+So every message that enters the flow gets a trace. Every debug message in the sidebar has a **Trace** button. One click lights the path that message took on the canvas, with the nodes it went through and the wires it travelled lit and everything it never touched dimmed. Each node on the path says how long it had the message (`8.3 µs`, or `8.3 µs ×3` when it handled three pieces of it). The Trace panel beside it lists every hop in order, with the message as that node was handed it. Click a row and you're at the node. A hop that failed is
 red, with the error under it.
 
 It follows the message where it actually goes:
 
-- **Through a split.** One reading becomes three, and all three are on the
-  trace, each its own hop at every node after the split.
-- **Through a join.** The hop after a join has every message the join took in
-  for it as a parent, not just the one that happened to arrive last. The three
+- **Through a split.** One reading becomes three. All three are on the trace, each its own hop at every node after the split.
+- **Through a join.** The hop after a join has every message the join took in as a parent, and not just the one that arrived last. The three
   branches that fed it are all lit.
-- **Through a subflow.** The nodes inside run as copies with ids of their own,
-  and the hops are written down under those ids. The canvas lights the subflow
+- **Through a subflow.** The nodes inside run as copies with ids of their own. The hops are written down under those ids. The canvas lights the subflow
   instance, because that's the node on the tab you're looking at.
-- **Into a Catch.** The node that failed has the error on its hop, and the Catch
-  that got it is the next hop, marked as reached by an error.
+- **Into a Catch.** The node that failed has the error on its hop. The Catch that got it is the next hop, marked as reached by an error.
 
-The trace rides on the message but isn't in it. No flow can read it or break it
-with `msg = {...}`, and it never shows up in a Debug node, a test or a payload on
-the wire.
+The trace rides on the message but isn't in it. No flow can read it or break it with `msg = {...}`. It never shows up in a Debug node, a test or a payload on the wire.
 
 ### It can't grow
 
@@ -834,13 +818,7 @@ limits are `trace:` in the [configuration](#configuration):
 | Everything together, roughly counted, oldest forgotten first | 16 MiB |
 | New traces started in a second | 1,000 |
 
-A message over 16 KiB keeps its timing and is marked as too big to show, and can't
-be replayed or turned into a test. Past 1,000 new traces a second the rest of
-that second's messages go untraced, because a sensor talking a hundred thousand
-times a second would otherwise pay for a trace on every one of them. A message
-that was skipped, or whose trace was pushed out while it was still on its way,
-stays untraced for the rest of its trip; starting a new trace halfway would only
-fill the buffer with the tails of journeys whose heads are gone. All of it is
+A message over 16 KiB keeps its timing and is marked as too big to show. It can't be replayed or turned into a test. Past 1,000 new traces a second, the rest of that second's messages go untraced. Otherwise a sensor talking a hundred thousand times a second would pay for a trace on every one of them. A message that was skipped, or whose trace was pushed out while it was still on its way, stays untraced for the rest of its trip. Starting a new trace halfway would only fill the buffer with the tails of journeys whose heads are gone. All of it is
 counted on `/metrics`, so you can see when it's happening.
 
 The soak: **a million messages through five nodes, 2026-10-18**, same machine as
@@ -853,12 +831,8 @@ thousand messages:
 | Tracing every message (`perSecond: 0`) | **2.7 MiB** | 115,770 |
 | Default limits | **4.0 MiB** | 195,199 |
 
-It's the same number at all ten checkpoints. The tracer held 808,448 bytes in 256
-traces from the first checkpoint to the last, forgot 999,744 of the million as it
-went, and never went near its 16 MiB. Tracing every message does cost: it took
-this chain from 192k a second to 116k. That's why the default limit exists. At
-1,000 traces a second the cost is lost in the noise, and below that a trace is
-about 3 KB. If you want every message anyway, set `perSecond: 0` and
+It's the same number at all ten checkpoints. The tracer held 808,448 bytes in 256 traces from the first checkpoint to the last. It forgot 999,744 of the million as it went, and it never went near its 16 MiB. Tracing every message does cost: it took
+this chain from 192k a second to 116k. That's why the default limit exists. At 1,000 traces a second the cost is lost in the noise. Below that, a trace is about 3 KB. If you want every message anyway, set `perSecond: 0` and
 read the first row of that table before you decide. Reproduce it with:
 
 ```bash
@@ -872,40 +846,21 @@ pull request. If the heap stops being flat the test fails.
 ### Replay it into a draft
 
 You found the bad value, you think you know the fix, and you've changed a node
-on the canvas. Don't deploy to find out. **Replay into draft** takes the message
-that started the trace, puts it into the flow as it is on your canvas right now,
-deployed or not, and tells you where it ends up compared with where it ended up
-the first time.
+on the canvas. Don't deploy to find out. **Replay into draft** takes the message that started the trace and puts it into the flow as it is on your canvas right now, deployed or not. It tells you where the message ends up compared with where it ended up the first time.
 
-"Ends up" means the places the message stopped: a Debug node, an MQTT Out, a
-Switch that matched nothing, a Join still waiting. For each one the comparison
-says it's the same, or which properties changed (`payload: "HIGH" -> "CRITICAL"`),
-or that the original ended there and the replay didn't, or the other way round.
+"Ends up" means the places the message stopped. Those are a Debug node, an MQTT Out, a Switch that matched nothing, or a Join still waiting. For each one the comparison says it's the same, or which properties changed (`payload: "HIGH" -> "CRITICAL"`). It also says when the original ended there and the replay didn't, or the other way round.
 The replay's own path is lit on the canvas, so you can see where the draft
 sent it. **Back to the original trace** puts the first one back.
 
-It runs the way a [flow test](#tests-next-to-the-flows) runs, in a child process
-with the real runtime and the real nodes, and for the same reason: your draft
-starts every node in it and nothing in it can touch the plant. That means a node
-that would have called a web service answers with nothing, so a flow whose
-output depends on an answer shows up as a difference. That's the honest result.
+It runs the way a [flow test](#tests-next-to-the-flows) runs, in a child process with the real runtime and the real nodes. The reason is the same too: your draft starts every node in it, and nothing in it can touch the plant. A node that would have called a web service therefore answers with nothing, so a flow whose output depends on an answer shows up as a difference. That's the honest result.
 It will not pretend to have talked to a PLC it never talked to.
 
 ### A trace becomes a test
 
-**Make test** in the Trace panel drafts a [flow test](#tests-from-the-editor)
-from the whole trace: the message that started it, put in at the source it came
-in at, and every place it ended that a test can watch, with what that node was
-handed expected there. It's the same two clicks as a test from a debug message,
-and it's better for the awkward flows, because a trace remembers every end a
-message reached. A split into three Debug nodes is three expectations, where one
+**Make test** in the Trace panel drafts a [flow test](#tests-from-the-editor) from the whole trace. It puts the message that started it in at the source it came in at, and it expects, at every place it ended that a test can watch, what that node was handed. It's the same two clicks as a test from a debug message, and better for the awkward flows, because a trace remembers every end a message reached. A split into three Debug nodes is three expectations, where one
 debug message was one.
 
-It says why when it can't. A trace that started inside a subflow, from a
-source's second output, or from a message too big to keep can't be put back in
-the way a test needs. And a message that was dropped by a Switch ends nowhere a
-test can watch, so it's refused rather than written as a test with nothing in it,
-because a test with nothing to check passes.
+It says why when it can't. A trace that started inside a subflow, from a source's second output, or from a message too big to keep can't be put back the way a test needs. A message that was dropped by a Switch ends nowhere a test can watch, so it is refused. A test with nothing in it would pass without checking anything.
 
 ### OpenTelemetry
 
@@ -919,26 +874,13 @@ trace:
     serviceName: hotloop-flow
 ```
 
-A trace is an OpenTelemetry trace and a hop is a span, with the hop that sent
-the message as its parent. A join's span has the first as its parent and the rest
-as links. Each span carries the node id, the node type, the message id, how many
-messages the node sent on, and the output port it was reached by, and an error
-is a span with an error status. **The messages never leave.** A payload is a
-plant's data and a collector is somebody else's server, so what goes out is the
-shape of the journey and its timing.
+A trace is an OpenTelemetry trace and a hop is a span. The hop that sent the message is its parent. A join's span has the first as its parent and the rest
+as links. Each span carries the node id, the node type, the message id, how many messages the node sent on, and the output port it was reached by. An error is a span with an error status. **The messages stay home.** A payload is a plant's data and a collector is somebody else's server, so what goes out is the shape of the journey and its timing.
 
-It speaks OTLP/HTTP with the JSON encoding the spec defines, written out by hand
-in one file, rather than pulling in the OpenTelemetry SDK with its protobuf and
-gRPC to do the same single POST. The binary has a size budget and we're not
-spending it on that. A hand-written client has to be proved the only way that
-counts, so CI
-starts the stock `otel/opentelemetry-collector` image, a pinned release, sends
-real traces through real splits, joins, subflows and a failing Function, and
-reads back what the collector says it received. Every span id, parent, link,
+It speaks OTLP/HTTP with the JSON encoding the spec defines, written out by hand in one file. That avoids pulling in the OpenTelemetry SDK with its protobuf and gRPC to do the same single POST. The binary has a size budget and we're not
+spending it on that. A hand-written client has to be proved the only way that counts. CI starts the stock `otel/opentelemetry-collector` image, a pinned release, and sends real traces through real splits, joins, subflows and a failing Function. It then reads back what the collector says it received. Every span id, parent, link,
 name, attribute and error status has to match. There's no mock in that test
-anywhere. If the collector is down, the export drops spans and counts them and
-the flow never notices; `hotloop_flow_otlp_spans_failed_total` going above zero
-is how you find out.
+anywhere. If the collector is down, the export drops spans and counts them, and the flow never notices. `hotloop_flow_otlp_spans_failed_total` going above zero is how you find out.
 
 ---
 
@@ -1821,8 +1763,7 @@ Anything not in that table is file-only. Session TTL, backup generations, reques
 | `POST /mcp` (and `GET` and `DELETE`, for the older revisions of the protocol) | `mcp.call` | The [MCP endpoint](#mcp-in-both-directions), where flows are served as tools. A session or API token like any other. The tools a caller is offered, and may call, are the ones its permissions reach. 403 with authentication switched off. |
 
 `/metrics` and `/health` being unauthenticated is a decision rather than an
-oversight. A Prometheus scraper carries no bearer token, so requiring one means
-either handing a credential to your monitoring stack or having no monitoring.
+oversight. A Prometheus scraper carries no bearer token. Requiring one would mean handing a credential to your monitoring stack, or having no monitoring.
 
 A user with two-factor sign-in on sends `"code"` with the username and password
 to `POST /auth/token`. Without it the answer is a 401 with `"mfa": "required"`.
@@ -1831,19 +1772,10 @@ Permissions are `"*"` for everything, an exact string such as `flows.read`, or a
 prefix grant such as `flows.*`. An agent calling flows as MCP tools needs `mcp.call`. A read-only account for a dashboard that just
 wants to render flow status is `["flows.read", "status.read"]` and nothing more.
 
-Deploys take an optional `HotLoop-Flow-Deployment-Rev` header. Send the revision you
-last read and a deploy racing another editor is rejected with a 409 instead of
-silently overwriting somebody's work, which is the failure mode you only find out
-about from whoever lost their afternoon.
+Deploys take an optional `HotLoop-Flow-Deployment-Rev` header. Send the revision you last read and a deploy racing another editor is rejected with a 409. Nobody's work is silently overwritten, so nobody loses an afternoon.
 
-A deploy restarts only what you changed. A node stays up when nothing it leans
-on moved: its settings, its tab, its group, its environment, its credentials,
-and every config node it names. Dragging it across the canvas or rewiring it
-doesn't count, because new wires go onto the running node. So fixing a typo in
-one function node no longer drops every MQTT session on the box, and a Delay
-node sitting on ten minutes of readings keeps sitting on them. That's the whole
-reason it exists: when every save bounces the plant, operators stop saving
-during a shift, and the fix waits for Saturday.
+A deploy restarts only what you changed. A node stays up when nothing it leans on moved. That covers its settings, its tab, its group, its environment, its credentials, and every config node it names. Dragging it across the canvas or rewiring it
+doesn't count, because new wires go onto the running node. So fixing a typo in one function node keeps every MQTT session on the box up. A Delay node sitting on ten minutes of readings keeps sitting on them. That is the whole reason it exists. When every save bounces the plant, operators stop saving during a shift, and the fix waits for Saturday.
 
 Pick how much restarts with a `HotLoop-Flow-Deployment-Type` header. Node-RED's
 `Node-RED-Deployment-Type` works too, so a deploy script you already have gets
@@ -1856,17 +1788,14 @@ the restart it asks for.
 | `full` | Everything. Same as restarting the process. |
 
 The response says what it did: `type`, `started`, `restarted`, `stopped` and
-`unchanged`. Nothing in flight gets lost on the way. Work already queued at a
-node being replaced finishes on the old instance, anything that shows up during
-the swap waits for the new one, and a message headed for a node you deleted is
-counted and shows up as a drop instead of vanishing.
+`unchanged`. Nothing in flight gets lost on the way. Work already queued at a node being replaced finishes on the old instance. Anything that shows up during the swap waits for the new one. A message headed for a node you deleted is counted and shows up as a drop.
 
 ---
 
 ## Metrics
 
 Prometheus at `/metrics`, per node, with `node` and `type` labels on everything
-per-node. Flow needs no exporter sidecar. An edge box has no room for one. You never need a second container to find out that your inbox is full.
+per-node. Flow needs no exporter sidecar, because an edge box has no room for one. You never need a second container to find out that your inbox is full.
 
 | Metric | Type | What it tells you |
 |---|---|---|
