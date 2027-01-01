@@ -53,7 +53,7 @@ What a durable wire does:
 - **Honors a disk quota.** `store.durable.maxBytes` (256 MiB) covers every
   durable wire together, counting each message's body plus 64 bytes. When it's full, the node the wire goes to decides by the overflow policy it already has. `block` waits up to `blockTimeout` for space and then errors, and `drop-newest` refuses the arriving message. `drop-oldest` evicts the oldest message that isn't being delivered, and `error` raises to a Catch node. Every one is counted and
   announced as a dropped event. One exception applies. A message already accepted into memory that the wire then has to move to disk goes in over the quota, because refusing it would drop an older message and keep newer ones. The overshoot is at most what the target holds, which is its inbox plus the one message its goroutine has taken and not yet started. The quota can therefore read a few messages over for a moment. The file runs somewhat larger than the quota, by SQLite's page overhead and the write-ahead log. A test fills it, drains it and fills it again six times to prove it doesn't keep growing.
-- **Shows its depth.** `hotloop_flow_durable_wire_depth{wire="..."}` is the messages waiting, with `_bytes`, `_delivered_total`, `_retries_total` and `_dropped_total` beside it. `hotloop_flow_durable_bytes` against `hotloop_flow_durable_max_bytes` is the quota.
+- **Shows its depth.** `hotloop_flow_durable_wire_depth{wire="..."}` is the messages waiting, with `_bytes`, `_delivered_total`, `_retries_total` and `_dropped_total` beside it, and `hotloop_flow_durable_bytes` against `hotloop_flow_durable_max_bytes` is the quota.
 - **Doesn't restart the node.** Marking a wire durable on a running flow is a
   wiring change, like moving a wire.
 
