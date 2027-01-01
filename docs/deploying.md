@@ -17,9 +17,7 @@ that can be down when you need it.
 Whichever way you go, Flow won't start without three things, and every one of
 those refusals is on purpose:
 
-- **An admin account.** A username and a **bcrypt hash** of its password, never
-  the password itself. `hotloop-flow hash-password -password '...'` makes one,
-  and the image can run it for you. Anything that isn't a bcrypt hash is a startup error, so a plaintext password never ends up in a config file by accident.
+- **An admin account.** A username and a **bcrypt hash** of its password, never the password itself, and `hotloop-flow hash-password -password '...'` makes one. The image can run it for you. Anything that isn't a bcrypt hash is a startup error, so a plaintext password never ends up in a config file by accident.
 - **A credential secret.** It encrypts every broker password and database login
   your flows hold. **Lose it and those credentials are gone**, and it looks like
   a perfectly clean start until MQTT stops authenticating. Generate it once,
@@ -109,7 +107,7 @@ interface is in [node-red-types.md](node-red-types.md#binding-to-a-network-inter
 ### Plants with a VLAN for each machine
 
 One box, one port, a VLAN for each dryer, every VLAN the same `192.168.1.0/24`
-with the same device addresses. Run one Flow with `network.mode: host` and give each dryer's tab the environment variable `FLOW_NETWORK_INTERFACE` (`enp2s0.14`, `enp2s0.15` and so on). Every client on that tab then reaches only its own VLAN.
+with the same device addresses. Run one Flow with `network.mode: host` and give each dryer's tab the environment variable `FLOW_NETWORK_INTERFACE` (`enp2s0.14`, `enp2s0.15` and the rest). Every client on that tab then reaches only its own VLAN.
 With Podman and Quadlet, `Network=host`, and `AddCapability=NET_RAW` only on a
 kernel older than 5.7. The details, the order a node picks its interface in, and
 what was proven are in
@@ -156,7 +154,7 @@ On a pod you run yourself, mount the PEM and set `HOTLOOP_FLOW_ASSERTION_PUBLIC_
 | `metrics.serviceMonitor.enabled` | off | Prometheus Operator scraping. |
 | `ingress.enabled` | off | If you want it reachable from outside the cluster. |
 
-Every `trace.*`, `store.*`, `history.*`, `audit.*` and `tests.*` value has to land in the field of the same name in `config.yaml`. CI proves it by rendering the chart, taking the config out of the ConfigMap and loading it with the binary's own loader, which refuses keys it doesn't know. A default render has to equal the binary's own defaults too. A setting in `values.yaml` therefore always does what it says in the process.
+Every `trace.*`, `store.*`, `history.*`, `audit.*` and `tests.*` value has to land in the field of the same name in `config.yaml`. CI proves it by rendering the chart, taking the config out of the ConfigMap and loading it with the binary's own loader, which refuses keys it doesn't know. A default render has to equal the binary's own defaults too, so a setting in `values.yaml` always does what it says in the process.
 
 The Service listens on 8080 and forwards to the binary's 1880. Everything else is
 documented next to the value in
