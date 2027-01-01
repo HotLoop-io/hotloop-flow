@@ -1,0 +1,283 @@
+[
+ {
+  "name": "a DataSet with four column types",
+  "hex": "0880d095ffbc3112710a116c696e652f7265636970655f73746570731881d095ffbc3120108a0152080412047374657012046e616d65120474656d7012026f6b1803180c1809180b22170a0208010a063204686561740a051d008034430a02280122170a0208020a063204686f6c640a051d008034430a0228001801",
+  "seq": 1,
+  "timestamp": 1700000000000,
+  "metrics": [
+   {
+    "name": "line/recipe_steps",
+    "datatype": 16,
+    "timestamp": 1700000000001,
+    "dataset": {
+     "columns": [
+      "step",
+      "name",
+      "temp",
+      "ok"
+     ],
+     "types": [
+      "Int32",
+      "String",
+      "Float",
+      "Boolean"
+     ],
+     "rows": [
+      [
+       1,
+       "heat",
+       180.5,
+       true
+      ],
+      [
+       2,
+       "hold",
+       180.5,
+       false
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "a Template definition and an instance of it",
+  "hex": "0880d095ffbc3112440a054d6f746f7220139201380a03312e3012120a057370656564200a690000000000000000120d0a0772756e6e696e67200b70001a0c0a057261746564100318d60d2801123a0a024d3120139201310a03312e3012120a057370656564200a690000000000c29240120d0a0772756e6e696e67200b700122054d6f746f7228001802",
+  "seq": 2,
+  "timestamp": 1700000000000,
+  "metrics": [
+   {
+    "name": "Motor",
+    "datatype": 19,
+    "template": {
+     "version": "1.0",
+     "templateRef": "",
+     "isDefinition": true,
+     "metrics": [
+      {
+       "name": "speed",
+       "datatype": 10,
+       "value": 0.0
+      },
+      {
+       "name": "running",
+       "datatype": 11,
+       "value": false
+      }
+     ],
+     "parameters": [
+      {
+       "name": "rated",
+       "datatype": 3,
+       "value": 1750
+      }
+     ]
+    }
+   },
+   {
+    "name": "M1",
+    "datatype": 19,
+    "template": {
+     "version": "1.0",
+     "templateRef": "Motor",
+     "isDefinition": false,
+     "metrics": [
+      {
+       "name": "speed",
+       "datatype": 10,
+       "value": 1200.5
+      },
+      {
+       "name": "running",
+       "datatype": 11,
+       "value": true
+      }
+     ],
+     "parameters": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "every array datatype",
+  "hex": "0880d095ffbc31121e0a0d6172722f496e743841727261791882d095ffbc312016820103ff027f12200a0e6172722f496e74313641727261791882d095ffbc312017820104d4fe2c0112280a0e6172722f496e74333241727261791882d095ffbc31201882010c01000000feffffffe0930400122c0a0e6172722f496e74363441727261791882d095ffbc312019820110fbffffffffffffff00f2052a01000000121f0a0e6172722f55496e743841727261791882d095ffbc31201a8201030102ff12210a0f6172722f55496e74313641727261791882d095ffbc31201b8201040100ffff12250a0f6172722f55496e74333241727261791882d095ffbc31201c8201080700000000286bee122d0a0f6172722f55496e74363441727261791882d095ffbc31201d8201100900000000000000351cdcdf0200000012240a0e6172722f466c6f617441727261791882d095ffbc31201e8201080000c03f000010c0122d0a0f6172722f446f75626c6541727261791882d095ffbc31201f820110000000000000e03f0000000000408fc012240a106172722f426f6f6c65616e41727261791882d095ffbc31202082010609000000b28012290a0f6172722f537472696e6741727261791882d095ffbc31202182010c610062630068c3a96c6c6f00122f0a116172722f4461746554696d6541727261791882d095ffbc3120228201100068e5cf8b010000e86be5cf8b0100001803",
+  "seq": 3,
+  "timestamp": 1700000000000,
+  "metrics": [
+   {
+    "name": "arr/Int8Array",
+    "datatype": 22,
+    "timestamp": 1700000000002,
+    "array": [
+     -1,
+     2,
+     127
+    ]
+   },
+   {
+    "name": "arr/Int16Array",
+    "datatype": 23,
+    "timestamp": 1700000000002,
+    "array": [
+     -300,
+     300
+    ]
+   },
+   {
+    "name": "arr/Int32Array",
+    "datatype": 24,
+    "timestamp": 1700000000002,
+    "array": [
+     1,
+     -2,
+     300000
+    ]
+   },
+   {
+    "name": "arr/Int64Array",
+    "datatype": 25,
+    "timestamp": 1700000000002,
+    "array": [
+     -5,
+     5000000000
+    ]
+   },
+   {
+    "name": "arr/UInt8Array",
+    "datatype": 26,
+    "timestamp": 1700000000002,
+    "array": [
+     1,
+     2,
+     255
+    ]
+   },
+   {
+    "name": "arr/UInt16Array",
+    "datatype": 27,
+    "timestamp": 1700000000002,
+    "array": [
+     1,
+     65535
+    ]
+   },
+   {
+    "name": "arr/UInt32Array",
+    "datatype": 28,
+    "timestamp": 1700000000002,
+    "array": [
+     7,
+     4000000000
+    ]
+   },
+   {
+    "name": "arr/UInt64Array",
+    "datatype": 29,
+    "timestamp": 1700000000002,
+    "array": [
+     9,
+     12345678901
+    ]
+   },
+   {
+    "name": "arr/FloatArray",
+    "datatype": 30,
+    "timestamp": 1700000000002,
+    "array": [
+     1.5,
+     -2.25
+    ]
+   },
+   {
+    "name": "arr/DoubleArray",
+    "datatype": 31,
+    "timestamp": 1700000000002,
+    "array": [
+     0.5,
+     -1000.0
+    ]
+   },
+   {
+    "name": "arr/BooleanArray",
+    "datatype": 32,
+    "timestamp": 1700000000002,
+    "array": [
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     true,
+     false,
+     true
+    ]
+   },
+   {
+    "name": "arr/StringArray",
+    "datatype": 33,
+    "timestamp": 1700000000002,
+    "array": [
+     "a",
+     "bc",
+     "héllo"
+    ]
+   },
+   {
+    "name": "arr/DateTimeArray",
+    "datatype": 34,
+    "timestamp": 1700000000002,
+    "array": [
+     1700000000000,
+     1700000001000
+    ]
+   }
+  ]
+ },
+ {
+  "name": "null, historical, transient and aliased metrics",
+  "hex": "0880d095ffbc31121b0a0e666c6167732f6e756c6c5f696e741883d095ffbc312003380112170a11666c6167732f6e756c6c5f737472696e67200c380112260a10666c6167732f686973746f726963616c18f08195ffbc31200a2801690000000000000440121a0a0f666c6167732f7472616e7369656e74200c30017a03746d70121b0a0a666c6167732f626f746818f18195ffbc31200328013001500712130a0b666c6167732f616c696173102a200b70011804",
+  "seq": 4,
+  "timestamp": 1700000000000,
+  "metrics": [
+   {
+    "name": "flags/null_int",
+    "datatype": 3,
+    "timestamp": 1700000000003,
+    "null": true
+   },
+   {
+    "name": "flags/null_string",
+    "datatype": 12,
+    "null": true
+   },
+   {
+    "name": "flags/historical",
+    "datatype": 10,
+    "timestamp": 1699999990000,
+    "historical": true,
+    "value": 2.5
+   },
+   {
+    "name": "flags/transient",
+    "datatype": 12,
+    "transient": true,
+    "value": "tmp"
+   },
+   {
+    "name": "flags/both",
+    "datatype": 3,
+    "timestamp": 1699999990001,
+    "historical": true,
+    "transient": true,
+    "value": 7
+   },
+   {
+    "name": "flags/alias",
+    "datatype": 11,
+    "alias": 42,
+    "value": true
+   }
+  ]
+ }
+]

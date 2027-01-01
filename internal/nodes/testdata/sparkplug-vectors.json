@@ -1,0 +1,81 @@
+[
+  {
+    "name": "birth with every scalar",
+    "hex": "0880d095ffbc31120b0a0562645365712008580112200a0a6c696e652f737065656410071881d095ffbc31200a69000000000000294012140a096c696e652f74656d70100820096500808e4212120a0a6c696e652f636f756e7410092003502a12140a0c6c696e652f72756e6e696e67100a200b7001121c0a0b6c696e652f726563697065100b200c7a09736f7572646f7567681800",
+    "seq": 0,
+    "timestamp": 1700000000000,
+    "metrics": [
+      {
+        "name": "bdSeq",
+        "datatype": 8,
+        "long": 1
+      },
+      {
+        "name": "line/speed",
+        "alias": 7,
+        "datatype": 10,
+        "timestamp": 1700000000001,
+        "double": 12.5
+      },
+      {
+        "name": "line/temp",
+        "alias": 8,
+        "datatype": 9,
+        "float": 71.25
+      },
+      {
+        "name": "line/count",
+        "alias": 9,
+        "datatype": 3,
+        "int": 42
+      },
+      {
+        "name": "line/running",
+        "alias": 10,
+        "datatype": 11,
+        "bool": true
+      },
+      {
+        "name": "line/recipe",
+        "alias": 11,
+        "datatype": 12,
+        "string": "sourdough"
+      }
+    ]
+  },
+  {
+    "name": "data with a historical and a null value",
+    "hex": "0888f795ffbc3112220a0a6c696e652f7370656564100718a0ef95ffbc31200a280169000000000080274012110a096c696e652f74656d701008200938011805",
+    "seq": 5,
+    "timestamp": 1700000005000,
+    "metrics": [
+      {
+        "name": "line/speed",
+        "alias": 7,
+        "datatype": 10,
+        "timestamp": 1700000004000,
+        "historical": true,
+        "double": 11.75
+      },
+      {
+        "name": "line/temp",
+        "alias": 8,
+        "datatype": 9,
+        "null": true
+      }
+    ]
+  },
+  {
+    "name": "death",
+    "hex": "08a89696ffbc31120b0a056264536571200858011800",
+    "seq": 0,
+    "timestamp": 1700000009000,
+    "metrics": [
+      {
+        "name": "bdSeq",
+        "datatype": 8,
+        "long": 1
+      }
+    ]
+  }
+]
