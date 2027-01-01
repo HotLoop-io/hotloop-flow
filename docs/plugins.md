@@ -30,7 +30,7 @@ The guest doesn't receive a message property that isn't plain JSON, such as the 
 `config` is what the node's dialog holds. An `error` fails the message to a Catch
 node, and whatever it sent before that is still sent.
 
-The module may import WASI and, if it declared a context capability, the two
+The module can import WASI and, if it declared a context capability, the two
 context functions below. Anything else it imports is refused when the plugin
 loads, and the refusal names the import.
 
@@ -100,7 +100,7 @@ granted still shows in the palette, with its capabilities in its help.
 
 ### The context functions
 
-A guest that declares a context capability may import these from the module
+A guest that declares a context capability can import these from the module
 `hotloop_flow`. Values cross as JSON.
 
 ```
@@ -114,7 +114,7 @@ Scope is `0` for flow and `1` for global. `context_get` returns the length of th
 
 A plugin is signed with an ed25519 key. The signature covers both files, not just
 the module, because the descriptor is where a plugin asks for access. Sign only
-the module and anyone with write access to the directory could add a capability to
+the module and anyone with write access to the directory can add a capability to
 a signed plugin. The signed message is:
 
 ```
@@ -125,7 +125,7 @@ descriptor sha256 <hex of plugin.json>
 
 Nothing is looked up when a plugin loads: no network, no transparency log, no
 certificate chain. The check is the signature, the key it names, and your list of
-keys. That's a deliberate choice for a box on a plant network that may have no
+keys. That's a deliberate choice for a box on a plant network that can have no
 route out. It also means there's no revocation service, so revoking a key is
 removing it from `plugins.trustedKeys` and restarting.
 
@@ -137,7 +137,7 @@ hotloop-flow plugin sign -key acme.key plugins/moving-average
 hotloop-flow plugin verify -trust acme.pub plugins/moving-average
 ```
 
-`keygen` writes a PKCS #8 private key and a PKIX public key as PEM, the same files `openssl genpkey -algorithm ed25519` and `openssl pkey -pubout` make. It refuses to overwrite either. It prints the key id and the one-line form of the public key.
+`keygen` writes a PKCS #8 private key and a PKIX public key as PEM, the same files `openssl genpkey -algorithm ed25519` and `openssl pkey -pubout` make. It refuses to overwrite either, and it prints the key id and the one-line form of the public key.
 Keep the private key out of git. CI signs the examples in this repo with a key made for that run and thrown away with the runner. No key is committed.
 
 ### As an operator
@@ -157,7 +157,7 @@ plugins:
 
 With no trusted keys, every plugin is refused. A key you can't parse is a startup
 error. Trust is per key and not per plugin, so trusting a publisher is trusting
-everything they sign. What a plugin may then use is a separate decision, made in
+everything they sign. What a plugin can then use is a separate decision, made in
 `plugins.grants` by name.
 
 ## When it refuses
@@ -195,7 +195,7 @@ Both are in `examples/plugins` and both are built and loaded in CI.
 CI pins Rust 1.99.1 and TinyGo 0.43.0 by digest, builds both, signs them with a throwaway key and verifies them. It tampers with one and checks that it's refused, and it fails if the tests that load them were skipped.
 
 Flow is a Go house. The host, the signing, the CLI and every test are Go, and
-the TinyGo example is Go. The Rust example is there because a plugin format that worked for one language only would not be a plugin format. Rust is also what a signal processing library is most likely to already be written in. That's the written reason for the one non-Go example. The crates it builds with are `serde` and `serde_json`, both MIT or Apache-2.0. They compile into the example module and not into Flow.
+the TinyGo example is Go. The Rust example is there because a plugin format that worked for one language only would not be a plugin format. Rust is also what a signal processing library is usually already written in. That's the written reason for the one non-Go example. The crates it builds with are `serde` and `serde_json`, both MIT or Apache-2.0. They compile into the example module and not into Flow.
 
 ## What isn't proven
 
