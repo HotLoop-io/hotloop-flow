@@ -967,7 +967,7 @@ Five nodes send what a message carries somewhere and pass the message on. They a
 
 - **ntfy.** A server config node holds the address, then an access token or a username and password, or neither for a server that lets anyone publish. Each node adds a topic, a title, a priority (min to max, or `msg.priority`), tags and a click address. An empty topic or title
   takes `msg.topic` or `msg.title`. On a public server the topic is the only secret there is, so Flow keeps it out of every error and status.
-- **Gotify.** A server config node holds the application's token. Each node adds a title and a priority from 0 to 10.
+- **Gotify.** A server config node holds the application's token, and each node adds a title and a priority from 0 to 10.
 - **Discord webhook.** The webhook URL is the whole credential, on the node. It is never shown in a status, a log or an error, not even in a network error that names the address.
   A title or a color makes the message an embed. Content is cut at 2,000 characters and an embed's description at 4,096, counted the way Discord counts them. Nothing in a message can ping anyone.
 - **Discord bot.** A bot config node with its token, and per node a channel ID (or `msg.channel`).
@@ -1236,7 +1236,7 @@ revision it is tested only with Flow's own. A handshake server that forgets a se
 ## Two sandboxes, and only one of them runs flows yet
 
 The Function node runs on goja (see [Security posture](#security-posture)). A call
-costs 11.6 to 13.7 µs. It is not a boundary against memory. A function that allocates in a loop grows the Go heap until the pod dies, and all goja can do about it is a wall-clock timeout.
+costs 11.6 to 13.7 µs, but it is not a boundary against memory. A function that allocates in a loop grows the Go heap until the pod dies, and all goja can do about it is a wall-clock timeout.
 
 So there's a second sandbox, a WebAssembly host on [wazero](https://wazero.io/), in `internal/wasmhost`. Its linear memory has a hard ceiling, and a guest that allocates past it gets a trap while the host carries on unbothered. That costs 184 to 196 µs a call, fifteen to sixteen times
 a goja call. Worth paying exactly when you're running code you don't fully trust,
@@ -1289,7 +1289,7 @@ in three steps.
 ### Schema on the `json` node
 
 Give the `json` node a schema in its settings and every value it handles is
-checked against it. A value that matches goes on. A value that doesn't goes to a Catch node and stops there. The error names every bad field:
+checked against it. A value that matches goes on, and a value that doesn't goes to a Catch node and stops there. The error names every bad field:
 
 ```
 does not match the schema: payload.temp: got string, want number; payload.id: missing property "id"
@@ -1298,9 +1298,7 @@ does not match the schema: payload.temp: got string, want number; payload.id: mi
 `msg.schemaError` carries the same thing as a list of `{path, keyword, message}` objects, for a Catch node that routes on it. Paths read the way a Change
 node writes them: `payload.sensors[2].temp`.
 
-If the node has no schema in its settings and a message carries `msg.schema`, the node validates against that instead, the way Node-RED's `json` node does. A
-message that passes has `msg.schema` removed. One that fails keeps it. The
-schema in the settings wins when both are there.
+If the node has no schema in its settings and a message carries `msg.schema`, the node validates against that instead, the way Node-RED's `json` node does. A message that passes has `msg.schema` removed and one that fails keeps it, and the schema in the settings wins when both are there.
 
 - The schema is JSON Schema draft 2020-12 unless it names another draft with
   `$schema`. Drafts 4, 6, 7 and 2019-09 are accepted.
@@ -1333,13 +1331,13 @@ or `null` for each output port. A schema describes the whole message, so the
 payload is `properties.payload`. Keys that start with an underscore, `_msgid` and the runtime's other bookkeeping, are left out of what the schema sees. A closed schema doesn't have to name them. They're JSON Schema like the `json` node's,
 and the same package checks them.
 
-**A mismatch the editor can see is refused at deploy.** When both ends of a wire declare a schema and no message could satisfy both, the deploy is refused before a byte is written, the same as the test gate. The answer is a 422, nothing is restarted or saved, and the audit trail records `deploy.refused` with the reason `typed wires`.
+**A mismatch the editor can see is refused at deploy.** When both ends of a wire declare a schema and no message can satisfy both, the deploy is refused before a byte is written, the same as the test gate. The answer is a 422, nothing is restarted or saved, and the audit trail records `deploy.refused` with the reason `typed wires`.
 
 ```
 the deploy was refused because of 1 typed wire problem, and the flows already running are untouched; junction "sensor" (sensor) output 1 -> "limit" (limit): payload.temp: the sender sends string and the receiver takes number
 ```
 
-It only refuses what it can prove. The refused cases are different types on the same field, a value outside the other end's `enum` or range, a field the receiver requires that the sender's closed schema rules out, and a field the sender always sends that the receiver's closed schema refuses. A sender that just doesn't mention a field the receiver requires is not refused, because the message might well carry it. A schema that uses `$ref`, `allOf`, `anyOf`, `oneOf`, `not` or `if` isn't second-guessed in that part. A false refusal stops a deploy for nothing, and
+It only refuses what it can prove. The refused cases are different types on the same field, a value outside the other end's `enum` or range, a field the receiver requires that the sender's closed schema rules out, and a field the sender always sends that the receiver's closed schema refuses. A sender that just doesn't mention a field the receiver requires is not refused, because the message can well carry it. A schema that uses `$ref`, `allOf`, `anyOf`, `oneOf`, `not` or `if` isn't second-guessed in that part. A false refusal stops a deploy for nothing, and
 anything it can't prove is still caught at run time. A schema that doesn't
 compile, or an `ew_outSchemas` longer than the node has outputs, is refused the
 same way. Rollbacks aren't checked, for the reason they aren't gated by tests.
@@ -1351,7 +1349,7 @@ inject "reading" (i1) output 1 -> "limit" (l1): payload: the inject sets "hot", 
 ```
 
 Only a literal is checked: a string, a number, a boolean or JSON. A timestamp, an environment variable, flow or global context, another message property, JSONata, a buffer or a regular expression isn't known until the node fires, so the check skips it and never guesses. A required property the Inject doesn't set isn't a
-clash either, because a value that isn't static may set it. Only the wire from the Inject to the node is judged. A literal that goes through another node first is left to the run-time check. The editor draws the same clash on that wire.
+clash either, because a value that isn't static can set it. Only the wire from the Inject to the node is judged. A literal that goes through another node first is left to the run-time check. The editor draws the same clash on that wire.
 
 **A mismatch the editor can't see goes to a Catch node and to a metric.** A message arriving at a node that breaks its `ew_inSchema` never reaches the node. A message leaving a
 port that breaks its schema is stopped at the sender and never delivered. Either way it's raised as an error from the node that held the schema. The Catch node gets the path of every bad field in `msg.error.message` and as a list in `msg.error.violations`, `{path, keyword, message}` each:
