@@ -1396,27 +1396,14 @@ calls, no browse, no S7 timers or counters, no PCCC controllers, and 64 bit inte
 
 ## MCP, in both directions
 
-An agent that speaks the Model Context Protocol can call a flow as a tool, and a
-flow can call a tool on any MCP server, HotLoop's own included. Three nodes and
-one config node do it: `mcp tool` and `mcp result` serve a flow, `mcp client` on
-a `hotloop-flow-mcp-server` connection calls out. If you only ever wire
-sensors to dashboards you can skip all of this: a flow that uses none of these
-nodes never makes an MCP call, and the only tools Flow serves of its own are the ones that read and change its flows ([below](#flows-own-tools)).
+An agent that speaks the Model Context Protocol can call a flow as a tool. A flow can also call a tool on any MCP server, HotLoop's own included. Three nodes and one config node do it. `mcp tool` and `mcp result` serve a flow, and `mcp client` on a `hotloop-flow-mcp-server` connection calls out. If you only wire sensors to dashboards, you can skip all of this. A flow that uses none of these nodes never makes an MCP call, and the only tools Flow serves of its own are the ones that read and change its flows ([below](#flows-own-tools)).
 
-The protocol is the Go SDK's (`github.com/modelcontextprotocol/go-sdk` v1.8.0,
-Apache-2.0 with some files still MIT while the project finishes relicensing,
-maintained by the MCP project). It speaks the current revision of the
-specification, 2026-07-28, which has no handshake and carries the version on
-every request, and the handshake revisions through 2025-11-25, on the same
-endpoint. A client gets whichever it opens with, so nothing needs configuring.
+The protocol is the Go SDK's (`github.com/modelcontextprotocol/go-sdk` v1.8.0, Apache-2.0 with some files still MIT while the project finishes relicensing). The MCP project maintains it. It speaks the current revision of the specification, 2026-07-28, which has no handshake and carries the version on every request. The handshake revisions through 2025-11-25 work on the same endpoint. A client gets whichever it opens with, so nothing needs configuring.
 
 ### Flows as tools
 
-An `mcp tool` node declares a tool: a name, a description for the model that
-reads it, and an input schema. While the flow is deployed Flow serves it at
-`/mcp` (under the admin root, if you moved it). A call becomes a message out of
-the node, `msg.payload` is the call's arguments, `msg.topic` is the tool name,
-and `msg.mcp` holds `tool`, `caller` and `callId`. An `mcp result` node
+An `mcp tool` node declares a tool with a name, a description for the model that reads it, and an input schema. While the flow is deployed Flow serves it at
+`/mcp` (under the admin root, if you moved it). A call becomes a message out of the node. `msg.payload` is the call's arguments and `msg.topic` is the tool name. `msg.mcp` holds `tool`, `caller` and `callId`. An `mcp result` node
 somewhere downstream sends the answer back, the way `http response` answers
 `http in`. Everything between them is a flow like any other.
 
@@ -1434,26 +1421,9 @@ somewhere downstream sends the answer back, the way `http response` answers
 ]
 ```
 
-**The schema is checked before the flow runs.** It is JSON Schema, read the way
-the `json` node reads one (draft 2020-12 unless the schema names another, and a
-`$ref` to another URL is an error). A schema that is not valid, a root that is
-not an object, a tool name MCP doesn't allow, or two nodes serving the same name
-fail that node's deploy, with the reason. A call whose arguments don't fit is
-answered as a tool error that names the bad field, `arguments.line: value must
-be one of "L1", "L2", "L3"`, so the model can fix it and try again, and the flow
-never sees it. An object payload goes back as an object and as its JSON text,
-text goes back as text, and an `mcp result` fed by a Catch node, or with "The
-work failed" ticked, answers as a tool error with the error's own words. A call
-nothing answers is told so after the reply timeout, 30 seconds unless you set
-it, and the error goes to a Catch node. A redeploy waits for calls in flight.
+**The schema is checked before the flow runs.** It is JSON Schema, read the way the `json` node reads one. The draft is 2020-12 unless the schema names another, and a `$ref` to another URL is an error. A schema that is not valid, a root that is not an object, a tool name MCP doesn't allow, or two nodes serving the same name fail that node's deploy. The deploy gives the reason. A call whose arguments don't fit is answered as a tool error that names the bad field, `arguments.line: value must be one of "L1", "L2", "L3"`. The model can fix it and try again, and the flow never sees the bad call. An object payload goes back as an object and as its JSON text, and text goes back as text. An `mcp result` fed by a Catch node, or with "The work failed" ticked, answers as a tool error with the error's own words. A call nothing answers is told so after the reply timeout, 30 seconds unless you set it. The error goes to a Catch node. A redeploy waits for calls in flight.
 
-**An agent is a caller like any other.** `/mcp` takes the same tokens the admin
-API takes, a session token or an API token, and nothing else. There is no
-anonymous call: no token is a 401, a token Flow doesn't know is a 401, and a
-token with no `mcp.call` permission is a 403, before the protocol sees the
-request. An instance running with `HOTLOOP_FLOW_INSECURE` answers 403 to every
-`/mcp` request, because a tool call has to have a caller to put in the audit
-log. A token for an agent is a token like any other:
+**An agent is a caller like any other.** `/mcp` takes the same tokens the admin API takes, a session token or an API token. Every call has a caller. No token is a 401, a token Flow doesn't know is a 401, and a token with no `mcp.call` permission is a 403, all before the protocol sees the request. An instance running with `HOTLOOP_FLOW_INSECURE` answers 403 to every `/mcp` request, because a tool call needs a caller to put in the audit log. A token for an agent is a token like any other:
 
 ```yaml
 auth:
@@ -1465,28 +1435,14 @@ auth:
 ```
 
 The call runs with that identity's rights. Every caller needs `mcp.call` (or
-`mcp.*`, or `*`). Put another permission in a tool's "Extra permission" box, say
-`mcp.line3`, and a caller also needs that one, and doesn't see the tool in the
-list without it. Two agents can share a Flow and see different tools.
+`mcp.*`, or `*`). Put another permission in a tool's "Extra permission" box, say `mcp.line3`. A caller then needs that one too, and doesn't see the tool in the list without it. Two agents can share a Flow and see different tools.
 
-**A token can be held to a number of calls.** `rateLimit` on an API token in
-`auth.tokens` is `calls` in a window, `per`, one minute if you leave it out. The
-window starts with the token's first call, a call over the number is refused
-until it ends, and then the count starts again. A call that is refused never
-reaches the flow, and is answered as a tool error that says how many seconds to
-wait, so an agent in a loop is told to slow down in words it reads. The
-specification names no error for this, so it is the tool error it already
-defines for a call that can't be done. A token with no `rateLimit` is never
+**A token can be held to a number of calls.** `rateLimit` on an API token in `auth.tokens` is `calls` in a window, `per`. The window is one minute if you leave it out. The window starts with the token's first call. A call over the number is refused until the window ends, and then the count starts again. A call that is refused never reaches the flow. It is answered as a tool error that says how many seconds to wait, so an agent in a loop is told to slow down in words it reads. The specification names no error for this, so Flow uses the tool error it already defines for a call that can't be done. A token with no `rateLimit` is never
 throttled, and a session token isn't limited either, because it is a person's.
 Each token counts on its own, and the count lives in memory, so a restart
-starts it over. A refusal is an `mcp.refused` row with the reason `rate limit
-exceeded`, which means a flood is in the audit log too.
+starts it over. A refusal is an `mcp.refused` row with the reason `rate limit exceeded`, so a flood shows in the audit log too.
 
-**Every call is in the audit log, under the caller's name.** `mcp.call` is
-written before the flow runs, with the tool, the node and a call id, and
-`mcp.result` after it, with the outcome and the milliseconds. `mcp.refused` is a
-token that is wrong, one that lacks the permission, a tool it may not call, or
-arguments that didn't fit. The arguments themselves are never written. A
+**Every call is in the audit log, under the caller's name.** `mcp.call` is written before the flow runs, with the tool, the node and a call id. `mcp.result` follows it, with the outcome and the milliseconds. `mcp.refused` records a wrong token, a token that lacks the permission, a tool it can't call, or arguments that didn't fit. The arguments themselves are never written. A
 request with no token at all isn't written either, because nobody is on the
 other end to name. `GET /audit?event=mcp.` reads all of it, and `?user=token:agent`
 narrows it to one agent.
@@ -1499,20 +1455,11 @@ npx @modelcontextprotocol/inspector@2.12.0 --cli http://localhost:1880/mcp \
   --method tools/call --tool-name line_status --tool-arg line=L3
 ```
 
-A flow test puts the message a call would have made where the `mcp tool` node
-sits, and `mcp result` hands what it would have answered to the test as
-`{isError, text, structuredContent}`, so the flow is tested without a server.
+A flow test puts the message a call would have made where the `mcp tool` node sits. `mcp result` hands what it would have answered to the test as `{isError, text, structuredContent}`, so the flow is tested without a server.
 
 ### Flow's own tools
 
-An agent that could only call what a flow author wired up could not see the
-flows or change them, so Flow serves 45 tools of its own at the same `/mcp`,
-beside the flows' tools. They read and they write. Seven are about the flows, in
-the table below, and the rest are the admin API's other routes: the settings, the
-palette, the audit log, deployment detail and diffs, the export, the flow tests,
-the message traces, the runtime's numbers, a second-factor reset, and the diagrams
-and instruments: list and read a diagram, run and stop it, drive its debugger, set a
-control on its panel, and switch an instrument's writes. `docs/MCP.md`
+An agent needs to see and change the flows too, so Flow serves 45 tools of its own at the same `/mcp`, beside the flows' tools. They read and they write. Seven are about the flows, in the table below. The rest are the admin API's other routes. They cover the settings, the palette, the audit log, deployment detail and diffs, the export, the flow tests, the message traces, the runtime's numbers and a second-factor reset. They also cover the diagrams and instruments: list and read a diagram, run and stop it, drive its debugger, set a control on its panel, and switch an instrument's writes. `docs/MCP.md`
 has every tool, its route and its permission, and the few routes that are not
 tools and why.
 
@@ -1526,43 +1473,20 @@ tools and why.
 | `rollback_deployment` | **roll back** to an earlier deployment, as a new one | `flows.write` |
 | `inject_node` | **press** an inject node, with a message of your own | `inject.write` |
 
-None of them is a second implementation. Each runs the admin API's own handler
-for the same job as the caller the endpoint authenticated, so a deploy meets
-everything a deploy from the editor meets: the document has to parse, the
-revision has to be the current one (an empty one overwrites on purpose), wires
-that disagree about what travels on them are refused, plugins that are not
-allowed are refused, and flow tests that fail refuse the deploy, each in the
-route's own words. The deployment history records the caller and the note, and
-the audit log has the `deploy` or `inject` row under the caller's name as well as
-the `mcp.call` and `mcp.result` rows every tool call leaves. A caller needs
-`mcp.call` and the tool's own permission, and a tool it may not call is not in its
-list. The tools stay across a deploy, which drops only the flows' own tools, and a
-flow cannot serve one of their names.
+None of them is a second implementation. Each runs the admin API's own handler for the same job as the caller the endpoint authenticated. A deploy therefore meets everything a deploy from the editor meets. The document has to parse and the revision has to be the current one (an empty one overwrites on purpose). Wires that disagree about what travels on them are refused, plugins that are not allowed are refused, and failing flow tests refuse the deploy, each in the route's own words. The deployment history records the caller and the note. The audit log has the `deploy` or `inject` row under the caller's name, beside the `mcp.call` and `mcp.result` rows every tool call leaves. A caller needs `mcp.call` and the tool's own permission, and a tool it can't call is not in its list. The tools stay across a deploy, which drops only the flows' own tools. A flow cannot serve one of their names.
 
-`deploy_flows` replaces the whole set, so an agent reads `get_flows` first and
-sends it back changed, with the `rev` it was given.
+`deploy_flows` replaces the whole set, so an agent reads `get_flows` first. It sends the set back changed, with the `rev` it was given.
 
 ### Calling tools on other servers
 
-An `mcp client` node calls a tool when a message arrives, on a
-`hotloop-flow-mcp-server` connection: the server's MCP address, a bearer token
-if it takes one, and a timeout. The tool and its arguments are typed inputs, so
-either can come from the message. `msg.payload` is the tool's structured answer
-when it has one, the text when everything it said was text, and the content as
-it came when it was anything else, and `msg.mcp` has the server, the tool and
-the whole answer. The other operation, "List the tools", puts every tool the
+An `mcp client` node calls a tool when a message arrives, on a `hotloop-flow-mcp-server` connection. The connection holds the server's MCP address, a bearer token if it takes one, and a timeout. The tool and its arguments are typed inputs, so
+either can come from the message. `msg.payload` is the tool's structured answer when it has one, the text when everything it said was text, and the content as it came when it was anything else. `msg.mcp` has the server, the tool and the whole answer. The other operation, "List the tools", puts every tool the
 server has in `msg.payload` with its description and input schema.
 
-A tool that reports an error raises one, with the server's words, so a Catch
-node sees what the model would have seen. **A call is never sent twice.** A tool
-may move equipment, and a dropped connection doesn't say whether the server ran
-it, so the error says the connection failed and the next message connects
-again. The token goes to the address you gave and nowhere else, a redirect isn't
-followed, and an error never repeats it. The connection trusts the system's
+A tool that reports an error raises one with the server's words, so a Catch node sees what the model would have seen. **A call is never sent twice.** A tool can move equipment, and a dropped connection doesn't say whether the server ran it. The error says the connection failed, and the next message connects again. The token goes to the address you gave and nowhere else. A redirect isn't followed, and an error never repeats the token. The connection trusts the system's
 certificate roots and nothing else.
 
-For HotLoop it is the address of its `/mcp` and the `mcp-token` from its release
-Secret, and every tool in HotLoop's MCP docs is there:
+For HotLoop it is the address of its `/mcp` and the `mcp-token` from its release Secret. Every tool in HotLoop's MCP docs is there:
 
 ```json
 {"id": "plant", "type": "mcp client", "z": "t1", "server": "hotloop",
@@ -1570,38 +1494,19 @@ Secret, and every tool in HotLoop's MCP docs is there:
  "x": 300, "y": 100, "wires": [["use"]]}
 ```
 
-HotLoop sees the call as an MCP client's, under its own rules: MCP reads and
-writes, through the same gate as everybody else, so a `write_tag` to an armed tag
-in range goes through (once HotLoop's own writes are switched on) and one it
-refuses, a tag nobody marked writable say, comes back as the node's error in
-HotLoop's words. To write through HotLoop's gate from a flow without MCP, use
+HotLoop sees the call as an MCP client's, under its own rules. MCP reads and writes through the same gate as everybody else. A `write_tag` to an armed tag in range goes through once HotLoop's own writes are switched on. One HotLoop refuses, a tag nobody marked writable say, comes back as the node's error in HotLoop's words. To write through HotLoop's gate from a flow without MCP, use
 the HotLoop nodes above.
 
 ### What it was tested against
 
-**The server** is tested with the Go SDK's own client over real HTTP, in both
-eras: list, call, arguments refused, a permission refused, a token refused, the
-audit rows, a tool that goes away when its node stops, and the whole admin
-server in front of it with real API and session tokens and the audit log on
-disk. The MCP project's Inspector CLI 2.12.0 listed a running Flow's tools,
-called them, and was refused without a token and with a made-up one. The
-`mcp client` node was run against a real HotLoop 4.18.10 (the published IoT
-image): it listed all 27 of its tools, called `get_plant_status`, `list_devices`
-and `get_states` and used the answers, was refused with a wrong token and with
-none, got HotLoop's own error for a tool that doesn't exist and for a write MCP
-isn't allowed to make, and a Flow tool called by the Inspector ran a flow that
-called HotLoop's MCP and answered with what it said. CI starts that HotLoop and
+**The server** is tested with the Go SDK's own client over real HTTP, in both eras. The tests cover list, call, arguments refused, a permission refused, a token refused, the audit rows, and a tool that goes away when its node stops. They also run the whole admin server in front of it with real API and session tokens and the audit log on disk. The MCP project's Inspector CLI 2.12.0 listed a running Flow's tools and called them. Flow refused it without a token and with a made-up one. The `mcp client` node was run against a real HotLoop 4.18.10 (the published IoT image). It listed all 27 of its tools, called `get_plant_status`, `list_devices` and `get_states`, and used the answers. HotLoop refused it with a wrong token and with none, and gave its own error for a tool that doesn't exist and for a write MCP isn't allowed to make. A Flow tool called by the Inspector ran a flow that called HotLoop's MCP and answered with what it said. CI starts that HotLoop and
 runs all of it, and fails if any of it skips.
 
 **Not done:** OAuth (a bearer token is the only way in, either direction),
 stdio servers, resources, prompts, sampling, elicitation and progress
 notifications, and a tool's output schema. HotLoop 4.18.10 speaks the handshake
 revisions, so the node meets it that way; against a server of the current
-revision it is tested only with Flow's own. A handshake server that forgets a
-session (a restart) fails the first call after it, once, and the next one
-connects again. Rate limiting is per API token and off until you set it, so a token
-with no `rateLimit` is bounded only by the queues, which already have a ceiling,
-and by the request size, 4 MiB.
+revision it is tested only with Flow's own. A handshake server that forgets a session, as after a restart, fails the first call after it, once. The next one connects again. Rate limiting is per API token and starts when you set it. A token with no `rateLimit` is bounded by the queues, which already have a ceiling, and by the request size, 4 MiB.
 
 ---
 
